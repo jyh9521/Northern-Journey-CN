@@ -24,5 +24,7 @@ jobs:
         run: python -X utf8 tools/validate_catalog.py locales/zh-CN/catalog.json --release
       - name: Validate zh-CN Blueprint string catalog
         run: python -X utf8 tools/kismet.py --validate locales/zh-CN/blueprint_strings.json
+      - name: Validate zh-CN engine key names catalog
+        run: python -X utf8 tools/validate_catalog.py locales/zh-CN/engine_keys.json --release
       - name: Run Pak v8 inspector self-test
         run: python -X utf8 tools/inspect_game.py --self-test

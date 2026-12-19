@@ -131,6 +131,7 @@ def build_candidate_patch(
     blueprint_catalog_path=None,
     include_umap_strings=False,
     include_textures=False,
+    engine_keys_catalog_path=None,
 ):
     errors, g0_summary = inspect_game.verify_game_inputs(game_dir, manifest_path, quick_pak=quick_pak)
     if errors:
@@ -162,6 +163,21 @@ def build_candidate_patch(
 
     if not locres_records:
         raise ValueError('no active translated or intentional_empty entries to compile')
+
+    if engine_keys_catalog_path is not None and Path(engine_keys_catalog_path).is_file():
+        ek_cat = read_catalog(engine_keys_catalog_path)
+        ek_errors = validate_catalog(ek_cat, release=not allow_draft)
+        if ek_errors:
+            raise ValueError(f'G1 engine keys catalog validation failed ({len(ek_errors)} errors): ' + '; '.join(ek_errors[:5]))
+        for entry in ek_cat['strings']:
+            if entry['disposition'] not in ('translated', 'intentional_empty'):
+                continue
+            eid = entry['id']
+            if not eid.startswith('engine:'):
+                raise ValueError(f'Invalid engine key id: {eid}')
+            _prefix, ns, key = eid.split(':', 2)
+            src_crc = locres.ue4_strcrc32_tchar(entry['source'])
+            locres_records.append((ns, key, src_crc, entry['target']))
 
     fonts_cfg, ufont_payloads, font_records = verify_fonts_config(fonts_cfg_path, font_dir)
 
@@ -305,6 +321,7 @@ def main(argv=None):
     parser.add_argument('--game-dir', type=Path, required=True)
     parser.add_argument('--manifest', type=Path, default=root / 'manifest/inputs.json')
     parser.add_argument('--catalog', type=Path, default=root / 'locales/zh-CN/catalog.json')
+    parser.add_argument('--engine-keys-catalog', type=Path, default=root / 'locales/zh-CN/engine_keys.json')
     parser.add_argument('--fonts-config', type=Path, default=root / 'locales/zh-CN/fonts.json')
     parser.add_argument('--font-dir', type=Path, default=root / 'build/dependencies')
     parser.add_argument('--locres-target', choices=('game', 'engine', 'both'), default='both')
@@ -330,6 +347,7 @@ def main(argv=None):
             blueprint_catalog_path=args.blueprint_catalog,
             include_umap_strings=args.include_umap_strings,
             include_textures=args.include_textures,
+            engine_keys_catalog_path=args.engine_keys_catalog,
         )
     except (OSError, UnicodeError, ValueError) as exc:
         print(f'ERROR: {exc}', file=sys.stderr)
