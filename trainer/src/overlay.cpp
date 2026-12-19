@@ -183,7 +183,7 @@ static void LoadChineseFont() {
 
     ImFontGlyphRangesBuilder builder;
     builder.AddRanges(io.Fonts->GetGlyphRangesChineseFull());
-    builder.AddText("·—《》「」【】●○");
+    builder.AddText("·—《》「」【】●○▲▼↑↓°");
     static ImVector<ImWchar> ranges;
     ranges.clear();
     builder.BuildRanges(&ranges);

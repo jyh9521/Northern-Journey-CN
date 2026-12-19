@@ -22,6 +22,14 @@ local TELEMETRY_PATH = RUNTIME_DIR .. "\\map_telemetry.cfg"
 local ENEMIES_PATH = RUNTIME_DIR .. "\\map_enemies.cfg"
 local HOST_DLL = MODS_DIR .. "\\shared\\nj_overlay_host.dll"
 
+local ENEMY_CLASSES = {}
+do
+    local ok, tbl = pcall(dofile, MOD_ROOT .. "\\scripts\\enemy_classes.lua")
+    if ok and type(tbl) == "table" then
+        ENEMY_CLASSES = tbl
+    end
+end
+
 print("[NJMap] Mod root: " .. MOD_ROOT)
 
 local function start_map_overlay()
@@ -75,30 +83,21 @@ local function find_player()
     return nil
 end
 
--- Identify live enemy Pawns under /Game/fiende/ while excluding corpses, triggers, projectiles
-local function is_enemy_class_name(full_name_lower)
-    if not full_name_lower or not full_name_lower:find("/fiende/", 1, true) then
+local function is_enemy_actor(actor)
+    local ok_fn, full = pcall(function() return actor:GetFullName() end)
+    if not ok_fn or type(full) ~= "string" or full == "" then
         return false
     end
-    -- Extract short class name after last dot
-    local short = full_name_lower:match("%.([^%.]+)$") or full_name_lower
-    -- Exclude death corpses (*_do_c, *_dod_c, *do_c)
-    if short:match("_do_c$") or short:match("_dod_c$") or short:match("do_c$") then
+    -- Skip CDOs / archetypes (e.g. "Kleggen_C /Game/...:Default__Kleggen_C")
+    if full:find("Default__", 1, true) then
         return false
     end
-    -- Exclude non-combat helper/trigger/projectile blueprints
-    if short:find("activate", 1, true)
-        or short:find("deactivate", 1, true)
-        or short:find("trigger", 1, true)
-        or short:find("teller", 1, true)
-        or short:find("spawner", 1, true)
-        or short:find("kule", 1, true)
-        or short:find("lyd", 1, true)
-        or short:find("royk", 1, true)
-    then
+    -- FullName format: "<ClassName> <OuterPath>.<InstanceName>"
+    local short_cls = full:match("^([^%s]+)")
+    if not short_cls then
         return false
     end
-    return true
+    return ENEMY_CLASSES[short_cls:lower()] == true
 end
 
 local function is_enemy_alive(actor)
@@ -141,26 +140,25 @@ local tick_counter = 0
 
 local function refresh_enemy_cache(player_addr)
     local next_list = {}
-    local pawns = FindAllOf("Pawn")
-    if pawns then
-        for _, pawn in ipairs(pawns) do
+    local seen = {}
+    local function scan_type(type_name)
+        local list = FindAllOf(type_name)
+        if not list then return end
+        for _, pawn in ipairs(list) do
             if pawn and pawn:IsValid() then
                 local addr = 0
                 pcall(function() addr = pawn:GetAddress() end)
-                if addr ~= player_addr then
-                    local ok_cls, cls_name = pcall(function()
-                        local c = pawn:GetClass()
-                        return c and c:GetFullName() or ""
-                    end)
-                    if ok_cls and cls_name and is_enemy_class_name(cls_name:lower()) then
-                        if is_enemy_alive(pawn) then
-                            next_list[#next_list + 1] = pawn
-                        end
+                if addr ~= 0 and addr ~= player_addr and not seen[addr] then
+                    seen[addr] = true
+                    if is_enemy_actor(pawn) and is_enemy_alive(pawn) then
+                        next_list[#next_list + 1] = pawn
                     end
                 end
             end
         end
     end
+    scan_type("Character")
+    scan_type("Pawn")
     cached_enemies = next_list
 end
 
