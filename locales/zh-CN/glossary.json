@@ -178,9 +178,9 @@
     },
     {
       "source": "Drowned Veins",
-      "preferred": "沉水矿脉",
+      "preferred": "淹没地脉",
       "category": "location",
-      "notes": "水淹矿道区域"
+      "notes": "水淹地下地脉关卡"
     },
     {
       "source": "Primordial Abyss",
@@ -190,25 +190,25 @@
     },
     {
       "source": "Changeling Island",
-      "preferred": "换生灵岛",
+      "preferred": "换灵之岛",
       "category": "location",
       "notes": "源自北欧传说换生灵（Changeling / Bytting）"
     },
     {
       "source": "The Absorber",
-      "preferred": "吞噬者",
-      "category": "character",
-      "notes": "太初深渊中的古老存在"
+      "preferred": "生命吸收球",
+      "category": "item",
+      "notes": "可吸收生命的特殊宝珠道具"
     },
     {
       "source": "Rehtom Dnarg",
-      "preferred": "母祖（Rehtom Dnarg）",
+      "preferred": "雷托姆·德纳格",
       "category": "character",
-      "notes": "Grand Mother 倒写体，首次出现或语境需要时可译作外祖母/母祖"
+      "notes": "Grand Mother 倒写体，暗喉洞 Boss"
     },
     {
       "source": "Dlihc Dnarg",
-      "preferred": "孙儿（Dlihc Dnarg）",
+      "preferred": "德利希·德纳格",
       "category": "character",
       "notes": "Grand Child 倒写体"
     },
@@ -217,6 +217,42 @@
       "preferred": "林中妖女（胡尔德拉）",
       "category": "creature",
       "notes": "北欧森林女妖传说"
+    },
+    {
+      "source": "Exhumed throwing axe",
+      "preferred": "出土飞斧",
+      "category": "weapon",
+      "notes": "不受重力影响的投掷飞斧"
+    },
+    {
+      "source": "Torment screw",
+      "preferred": "刑求螺杆",
+      "category": "item",
+      "notes": "解锁机关的关键道具"
+    },
+    {
+      "source": "Emergency health / Portable Health flask",
+      "preferred": "应急生命药瓶",
+      "category": "item",
+      "notes": "便携回复生命药瓶，全流程统一口径"
+    },
+    {
+      "source": "Strength flask",
+      "preferred": "力量药瓶",
+      "category": "item",
+      "notes": "临时增强力量以推开巨石的药瓶"
+    },
+    {
+      "source": "Diving gear / Diving kit",
+      "preferred": "潜水装备",
+      "category": "item",
+      "notes": "水下探索装具，全流程统一口径"
+    },
+    {
+      "source": "QuickSave / QuickLoad",
+      "preferred": "快速保存 / 快速读取",
+      "category": "ui",
+      "notes": "与存档槽位提示统一使用保存/读取口径"
     }
   ]
 }
