@@ -232,15 +232,15 @@
     },
     {
       "source": "Emergency health / Portable Health flask",
-      "preferred": "应急生命药瓶",
+      "preferred": "应急生命药水",
       "category": "item",
-      "notes": "便携回复生命药瓶，全流程统一口径"
+      "notes": "便携回复生命药水，全流程统一口径"
     },
     {
       "source": "Strength flask",
-      "preferred": "力量药瓶",
+      "preferred": "力量药水",
       "category": "item",
-      "notes": "临时增强力量以推开巨石的药瓶"
+      "notes": "临时增强力量以推开巨石的药水"
     },
     {
       "source": "Diving gear / Diving kit",
