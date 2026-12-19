@@ -12,7 +12,7 @@
 | 标准 `FText` 词条 | **956 / 956**（100%） | 956 / 956 | 部分已测（`partial`） | 已译 822 条 + 按理由原样保留 134 条（含 39 条废弃示例图标签与按键/数字占位） |
 | 蓝图/地图 `FString` 提示 | **189 / 189**（100%） | 189 / 189 | 部分已测（`partial`） | `166` 条 Kismet 拾取/交互/教程提示 + `23` 条 `.umap` 滑索路线；`tools/kismet.py` 已在全部 4,746 个 `UFunction` 上通过零改动往返校验 |
 | 自定义运行时字体 | **4 / 4 套** | 4 / 4 套 | 部分已测（`partial`） | 思源黑体 Regular 2.005（`01_biologic`）+ 霞鹜文楷等宽屏幕阅读版（经 `tools/font_metrics.py` 按原版 `hhea`/`OS/2` 行高比逐套对齐） |
-| 候选图像文字贴图 | **58 / 58 已巡检**（0 需替换） | 58 / 58 | 不适用（`not_applicable`） | 场景路牌与书页均为无文字象形图标/伪符文；仅标题 Logo（`NORTHERN JOURNEY`）、工作室标志（`Slid studio`）与罗盘（`N/E/S/W`）含字母，按原版美术保留 |
+| 候选图像文字贴图 | **3 / 3 需改项**（58 巡检完） | 3 / 3 | 待测（`not_run`） | 已重绘主菜单大标题（`1280x720_Library_Logo` →《北方之旅》）与两张世界地图罗盘（`wmap`/`wmap2` → 北/东/南/西）；工作室标志 `Slid_logo` 保留原版，其余路牌/书页均为无文字图标或伪符文 |
 
 ## 支持版本与输入基线
 
@@ -34,8 +34,8 @@ $Game = "C:\Program Files (x86)\Steam\steamapps\common\Northern journey"
 # 方案 A（纯自研可分发包）：Game.locres + 4 套开源中文字体（不含任何原版提取字节）
 python -X utf8 tools/build_patch.py --game-dir $Game --locres-target game --out-dir dist/full-ftext-zh-CN-002
 
-# 方案 B（本地完整体验包）：同时并入本地 Engine.locres、109 个重定位蓝图包与 5 张关卡滑索路线（仅限本机自建自用，不可公开分发）
-python -X utf8 tools/build_patch.py --game-dir $Game --quick-pak --locres-target both --blueprint-catalog locales/zh-CN/blueprint_strings.json --include-umap-strings --out-dir dist/full-zh-CN-003-all
+# 方案 B（本地完整体验包）：同时并入本地 Engine.locres、109 个重定位蓝图包、5 张关卡滑索路线与 3 张汉化贴图（仅限本机自建自用，不可公开分发）
+python -X utf8 tools/build_patch.py --game-dir $Game --quick-pak --locres-target both --blueprint-catalog locales/zh-CN/blueprint_strings.json --include-umap-strings --include-textures --out-dir dist/full-zh-CN-003-all
 ```
 
 2. **事务型安装、状态查询与一键卸载还原**（仅向 `Skog/Content/Paks/` 投放或移除 `Skog-WindowsNoEditor_P.pak` 与安装日志，遇到未知第三方 `_P.pak` 或外部改动会自动中止保护）：

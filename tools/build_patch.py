@@ -14,6 +14,7 @@ import font_metrics
 import inspect_game
 import kismet
 import locres
+import texture_patch
 from validate_catalog import read_catalog, validate_catalog
 
 
@@ -129,6 +130,7 @@ def build_candidate_patch(
     quick_pak=False,
     blueprint_catalog_path=None,
     include_umap_strings=False,
+    include_textures=False,
 ):
     errors, g0_summary = inspect_game.verify_game_inputs(game_dir, manifest_path, quick_pak=quick_pak)
     if errors:
@@ -194,6 +196,18 @@ def build_candidate_patch(
         bp_display = bp_resolved.relative_to(repo_root_tmp).as_posix() if bp_resolved.is_relative_to(repo_root_tmp) else bp_resolved.name
         bp_sha256 = inspect_game.sha256_file(blueprint_catalog_path)
 
+    tex_stats = None
+    if include_textures:
+        repo_root_tmp = Path(__file__).resolve().parents[1]
+        logo_png = repo_root_tmp / 'assets/textures/1280x720_Library_Logo.png'
+        compass_font = Path(font_dir) / fonts_cfg['fonts']['lxgw_wenkai_screen']['filename']
+        patched_tex, tex_stats = texture_patch.build_patched_textures_from_pak(
+            pak_path,
+            logo_png_path=logo_png,
+            compass_font_path=compass_font,
+        )
+        pak_files.update(patched_tex)
+
     patch_pak_bytes = build_pak_v8_archive(pak_files)
 
     out_root = Path(out_dir)
@@ -223,8 +237,8 @@ def build_candidate_patch(
         'g0_verification_mode': g0_summary['verification_mode'],
         'locres_target': locres_target,
         'contains_donor_engine_locres': locres_target in ('engine', 'both'),
-        'contains_donor_assets': (locres_target in ('engine', 'both')) or (blueprint_catalog_path is not None),
-        'redistributable_publicly': (locres_target == 'game') and (blueprint_catalog_path is None),
+        'contains_donor_assets': (locres_target in ('engine', 'both')) or (blueprint_catalog_path is not None) or include_textures,
+        'redistributable_publicly': (locres_target == 'game') and (blueprint_catalog_path is None) and (not include_textures),
         'catalog_path': cat_display,
         'catalog_sha256': inspect_game.sha256_file(catalog_path),
         'catalog_counts': disposition_counts,
@@ -232,6 +246,7 @@ def build_candidate_patch(
         'blueprint_catalog_path': bp_display,
         'blueprint_catalog_sha256': bp_sha256,
         'blueprint_patch_stats': bp_stats,
+        'texture_patch_stats': tex_stats,
         'fonts': font_records,
         'output_pak': {
             'filename': 'Skog-WindowsNoEditor_P.pak',
@@ -295,6 +310,7 @@ def main(argv=None):
     parser.add_argument('--locres-target', choices=('game', 'engine', 'both'), default='both')
     parser.add_argument('--blueprint-catalog', type=Path, default=None, help='optional blueprint_strings.json for local .uasset/.umap Kismet patching')
     parser.add_argument('--include-umap-strings', action='store_true', help='also patch E_to_ride_ StrProperty entries in .umap files when --blueprint-catalog is set')
+    parser.add_argument('--include-textures', action='store_true', help='also patch title logo and world map compass Texture2D assets')
     parser.add_argument('--allow-draft', action='store_true', help='allow unapproved draft/untranslated entries during development')
     parser.add_argument('--quick-pak', action='store_true', help='use Pak index SHA-256 for fast local G0 check')
     parser.add_argument('--out-dir', type=Path, required=True)
@@ -313,6 +329,7 @@ def main(argv=None):
             quick_pak=args.quick_pak,
             blueprint_catalog_path=args.blueprint_catalog,
             include_umap_strings=args.include_umap_strings,
+            include_textures=args.include_textures,
         )
     except (OSError, UnicodeError, ValueError) as exc:
         print(f'ERROR: {exc}', file=sys.stderr)

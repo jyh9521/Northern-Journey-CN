@@ -37,15 +37,15 @@ python -X utf8 tools/build_patch.py --game-dir $Game --locres-target game --out-
 # 2. 构建含蓝图 Kismet 交互/拾取提示的本地包（109 个重定位蓝图，~101.7 MB，仅限本机自建自用）
 python -X utf8 tools/build_patch.py --game-dir $Game --quick-pak --locres-target both --blueprint-catalog locales/zh-CN/blueprint_strings.json --out-dir dist/full-zh-CN-003-bp
 
-# 3. 构建含蓝图 + 5 张关卡 .umap 滑索路线的完整本地包（~258.2 MB，仅限本机自建自用）
-python -X utf8 tools/build_patch.py --game-dir $Game --quick-pak --locres-target both --blueprint-catalog locales/zh-CN/blueprint_strings.json --include-umap-strings --out-dir dist/full-zh-CN-003-all
+# 3. 构建含蓝图 + 5 张关卡 .umap 滑索路线 + 3 张汉化贴图（大标题与地图罗盘）的完整本地包（~263.9 MB，仅限本机自建自用）
+python -X utf8 tools/build_patch.py --game-dir $Game --quick-pak --locres-target both --blueprint-catalog locales/zh-CN/blueprint_strings.json --include-umap-strings --include-textures --out-dir dist/full-zh-CN-003-all
 ```
 
 实测构建摘要（退出码 `0`）：
 
 - `full-ftext-zh-CN-002`（纯自研 `Game.locres` + 4 套字体）：`822` 条已译词条（另有 `134` 条 `keep_source`，合计 `956 / 956` 条），输出 `95,733,944` 字节（6 个条目，双次构建 SHA-256 `94de8eab3cb8426d09e0911a98beb92f48dcf69c040c46af2c909c7222f41220`）
 - `full-zh-CN-003-bp`（含 `166` 条 Kismet `EX_StringConst` 蓝图重定位）：输出 `101,683,738` 字节（225 个条目，双次构建 SHA-256 `8764f07e18e5d90394c0635a9d47fc3d34bf0cae8fd3dc3f1ba29568116abfe3`）
-- `full-zh-CN-003-all`（额外含 `23` 条 `.umap` 滑索路线 `StrProperty` 与 TTF 垂直行高对齐）：输出 `258,230,735` 字节（235 个条目，SHA-256 `c086769e0e17031af124fa38be1eaa3642e0dc9eff444005b40742dd3786c2b7`）
+- `full-zh-CN-003-all`（含 `23` 条 `.umap` 滑索路线、TTF 垂直行高对齐与 `3` 张 `PF_DXT5` 汉化贴图）：输出 `263,879,543` 字节（241 个条目，SHA-256 `45995288fb6f925205501155c9a96e31d5975bb8e936a225aab7cae5739f147e`）
 
 如需从原版包重新提取或增量合并全部 956 条 `FText` 至本地工作目录：
 
