@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "locale": "zh-CN",
+  "source_revision": "synthetic-v1",
+  "strings": [
+    {
+      "id": "ui:001",
+      "resource": "synthetic/ui",
+      "context": "Invented reference data, not game evidence",
+      "text_role": "other",
+      "source": "Save complete.",
+      "source_sha256": "090122aff320d4ee467c5332c1afe8bc851cf6f4befc79720e773a7a03bcac4e",
+      "target": "保存成功",
+      "disposition": "translated",
+      "review": "reviewed",
+      "review_source_sha256": "090122aff320d4ee467c5332c1afe8bc851cf6f4befc79720e773a7a03bcac4e",
+      "reason": ""
+    },
+    {
+      "id": "ui:002",
+      "resource": "synthetic/ui",
+      "context": "Invented reference data, not game evidence",
+      "text_role": "other",
+      "source": "Saved, please continue.",
+      "source_sha256": "263396b56de904bb4f9f000e7ed4dabf0721017d7886db9c7841aa7b9ae93591",
+      "target": "保存完成，请继续。",
+      "disposition": "translated",
+      "review": "reviewed",
+      "review_source_sha256": "263396b56de904bb4f9f000e7ed4dabf0721017d7886db9c7841aa7b9ae93591",
+      "reason": ""
+    },
+    {
+      "id": "item:001",
+      "resource": "synthetic/item",
+      "context": "Invented reference data, not game evidence",
+      "text_role": "other",
+      "source": "Received herbs and ore.",
+      "source_sha256": "f4582806a321e3e181d0e7d460dcc433ff25559d9e66e9dccdd8ef0061acb0c8",
+      "target": "获得药草、铁矿石。",
+      "disposition": "translated",
+      "review": "reviewed",
+      "review_source_sha256": "f4582806a321e3e181d0e7d460dcc433ff25559d9e66e9dccdd8ef0061acb0c8",
+      "reason": ""
+    },
+    {
+      "id": "story:001",
+      "resource": "synthetic/story",
+      "context": "Invented reference data, not game evidence",
+      "text_role": "story",
+      "source": "Night deepened.",
+      "source_sha256": "b4a75a4aeff8e7f597255e1e5e10817e18d0ce3ad79880359b30534d1eaf823b",
+      "target": "夜色渐深。",
+      "disposition": "translated",
+      "review": "reviewed",
+      "review_source_sha256": "b4a75a4aeff8e7f597255e1e5e10817e18d0ce3ad79880359b30534d1eaf823b",
+      "reason": ""
+    },
+    {
+      "id": "dialogue:001",
+      "resource": "synthetic/dialogue",
+      "context": "Invented reference data, not game evidence",
+      "text_role": "dialogue",
+      "source": "I will return soon.",
+      "source_sha256": "5d0c0f4e14cefad0532d81fad5fded784f7afad334115860f32e55c72c6747c0",
+      "target": "我马上回来。",
+      "disposition": "translated",
+      "review": "reviewed",
+      "review_source_sha256": "5d0c0f4e14cefad0532d81fad5fded784f7afad334115860f32e55c72c6747c0",
+      "reason": ""
+    },
+    {
+      "id": "ui:003",
+      "resource": "synthetic/ui",
+      "context": "Invented reference data, not game evidence",
+      "text_role": "other",
+      "source": "Unused label",
+      "source_sha256": "eaa930bfdcaf10f358aa4230f95072f9bfa8062eadaf7964b74776706a3e3f94",
+      "target": "",
+      "disposition": "intentional_empty",
+      "review": "reviewed",
+      "review_source_sha256": "eaa930bfdcaf10f358aa4230f95072f9bfa8062eadaf7964b74776706a3e3f94",
+      "reason": "Invented example: hidden label"
+    },
+    {
+      "id": "ui:004",
+      "resource": "synthetic/ui",
+      "context": "Invented reference data, not game evidence",
+      "text_role": "other",
+      "source": "HP",
+      "source_sha256": "9449a7aaa80c99ead5ca08d4c72f0905780cb5008036127b26fe20da07419ac0",
+      "target": "HP",
+      "disposition": "keep_source",
+      "review": "reviewed",
+      "review_source_sha256": "9449a7aaa80c99ead5ca08d4c72f0905780cb5008036127b26fe20da07419ac0",
+      "reason": "Approved abbreviation in this synthetic example"
+    },
+    {
+      "id": "ui:005",
+      "resource": "synthetic/ui",
+      "context": "Invented reference data, not game evidence",
+      "text_role": "other",
+      "source": "Saved, please continue. Press to return.",
+      "source_sha256": "c1f6f0bd533a6a0f2767829e24413ecd575134088067daa2b0c35cb44260526b",
+      "target": "保存完成，请继续。按键返回",
+      "disposition": "translated",
+      "review": "reviewed",
+      "review_source_sha256": "c1f6f0bd533a6a0f2767829e24413ecd575134088067daa2b0c35cb44260526b",
+      "reason": ""
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "profile_id": "steam-win64-11481592",
+  "game": "Northern Journey",
+  "internal_project_name": "Skog",
+  "developer": "Slid studio",
+  "platform": "Windows x64 (Steam)",
+  "steam_appid": 1639790,
+  "steam_buildid": "11481592",
+  "engine": "Unreal Engine 4.22 (++UE4+Release-4.22)",
+  "files": [
+    {
+      "path": "Skog.exe",
+      "size": 336384,
+      "sha256": "cd60a1546f5700b72b90fd40408f5f98940d7baeefd378b553f70a980d9a235e",
+      "role": "bootstrapper_executable"
+    },
+    {
+      "path": "Manifest_NonUFSFiles_Win64.txt",
+      "size": 1644,
+      "sha256": "4c210d0d372bd9b1ed623ecf525ecae87100c591bb0f18a2f4dc52120dc8cc0f",
+      "role": "non_ufs_file_manifest"
+    },
+    {
+      "path": "Skog/Binaries/Win64/Skog-Win64-Shipping.exe",
+      "size": 48723968,
+      "sha256": "16ce669234b8d21c06c8ee2c7c6d5129cc55c8fdc6cf23fc9ab9c71dc9269ac1",
+      "role": "shipping_game_executable"
+    },
+    {
+      "path": "Skog/Content/Paks/Skog-WindowsNoEditor.pak",
+      "size": 6964746796,
+      "sha256": "4e654964620a46b0f86d25e0c086916cf6908897314e85d7291f7cd64ed41cb7",
+      "role": "primary_game_archive",
+      "pak_meta": {
+        "version": 8,
+        "footer_size": 189,
+        "encrypted_index": false,
+        "mount_point": "../../../",
+        "entry_count": 20783,
+        "index_offset": 6962418306,
+        "index_size": 2328301,
+        "index_sha256": "fa4b7a89b60c5a3b9852cda60e15432ac46641f4addcac7edd6c9f2069f8bff6"
+      }
+    }
+  ]
+}
