@@ -22,11 +22,11 @@ local TELEMETRY_PATH = RUNTIME_DIR .. "\\map_telemetry.cfg"
 local ENEMIES_PATH = RUNTIME_DIR .. "\\map_enemies.cfg"
 local HOST_DLL = MODS_DIR .. "\\shared\\nj_overlay_host.dll"
 
-local ENEMY_CLASSES = {}
+local LEVEL_ENEMIES = {}
 do
     local ok, tbl = pcall(dofile, MOD_ROOT .. "\\scripts\\enemy_classes.lua")
     if ok and type(tbl) == "table" then
-        ENEMY_CLASSES = tbl
+        LEVEL_ENEMIES = tbl
     end
 end
 
@@ -83,53 +83,23 @@ local function find_player()
     return nil
 end
 
-local function is_enemy_actor(actor)
-    local ok_fn, full = pcall(function() return actor:GetFullName() end)
-    if not ok_fn or type(full) ~= "string" or full == "" then
-        return false
-    end
-    -- Skip CDOs / archetypes (e.g. "Kleggen_C /Game/...:Default__Kleggen_C")
-    if full:find("Default__", 1, true) then
-        return false
-    end
-    -- FullName format: "<ClassName> <OuterPath>.<InstanceName>"
-    local short_cls = full:match("^([^%s]+)")
-    if not short_cls then
-        return false
-    end
-    return ENEMY_CLASSES[short_cls:lower()] == true
-end
-
 local function is_enemy_alive(actor)
     if not actor or not actor:IsValid() then
         return false
     end
-    local hidden = safe_get(actor, "bHidden")
-    if hidden == true then
+    local ok_fn, full = pcall(function() return actor:GetFullName() end)
+    if not ok_fn or type(full) ~= "string" or full:find("Default__", 1, true) then
         return false
     end
-    local dead = safe_get(actor, "Dead")
-    if dead == true then
+    -- Skip actors in the process of being destroyed or hidden
+    local ok_dest, destroying = pcall(function() return actor:IsActorBeingDestroyed() end)
+    if ok_dest and destroying == true then
         return false
     end
-    local is_dead = safe_get(actor, "bIsDead")
-    if is_dead == true then
+    if safe_get(actor, "bHidden") == true then
         return false
     end
-    local dod = safe_get(actor, "Dod")
-    if dod == true then
-        return false
-    end
-    local life = safe_get(actor, "Life")
-    if type(life) == "number" and life <= 0 then
-        return false
-    end
-    local liv = safe_get(actor, "Liv")
-    if type(liv) == "number" and liv <= 0 then
-        return false
-    end
-    local health = safe_get(actor, "Health")
-    if type(health) == "number" and health <= 0 then
+    if safe_get(actor, "Dead") == true or safe_get(actor, "bIsDead") == true or safe_get(actor, "Dod") == true then
         return false
     end
     return true
@@ -137,29 +107,38 @@ end
 
 local cached_enemies = {}
 local tick_counter = 0
+local last_logged_map = ""
+local last_logged_count = -1
 
-local function refresh_enemy_cache(player_addr)
+local function refresh_enemy_cache(map_raw, player_addr)
     local next_list = {}
     local seen = {}
-    local function scan_type(type_name)
-        local list = FindAllOf(type_name)
-        if not list then return end
-        for _, pawn in ipairs(list) do
-            if pawn and pawn:IsValid() then
-                local addr = 0
-                pcall(function() addr = pawn:GetAddress() end)
-                if addr ~= 0 and addr ~= player_addr and not seen[addr] then
-                    seen[addr] = true
-                    if is_enemy_actor(pawn) and is_enemy_alive(pawn) then
-                        next_list[#next_list + 1] = pawn
+    local cls_list = LEVEL_ENEMIES[map_raw]
+    if cls_list then
+        for _, cls_name in ipairs(cls_list) do
+            local ok_find, found = pcall(FindAllOf, cls_name)
+            if ok_find and found then
+                for _, actor in ipairs(found) do
+                    if actor and actor:IsValid() then
+                        local addr = 0
+                        pcall(function() addr = actor:GetAddress() end)
+                        if addr ~= 0 and addr ~= player_addr and not seen[addr] then
+                            seen[addr] = true
+                            if is_enemy_alive(actor) then
+                                next_list[#next_list + 1] = actor
+                            end
+                        end
                     end
                 end
             end
         end
     end
-    scan_type("Character")
-    scan_type("Pawn")
     cached_enemies = next_list
+    if map_raw ~= last_logged_map or #cached_enemies ~= last_logged_count then
+        last_logged_map = map_raw
+        last_logged_count = #cached_enemies
+        print(string.format("[NJMap] Level %s: tracking %d live enemies", tostring(map_raw), #cached_enemies))
+    end
 end
 
 local function write_enemies_file()
@@ -168,12 +147,15 @@ local function write_enemies_file()
         if is_enemy_alive(enemy) then
             local ok_l, loc = pcall(function() return enemy:K2_GetActorLocation() end)
             if ok_l and loc and loc.X and loc.Y and loc.Z then
-                local yaw = 0.0
-                local ok_r, rot = pcall(function() return enemy:K2_GetActorRotation() end)
-                if ok_r and rot and rot.Yaw ~= nil then
-                    yaw = rot.Yaw
+                -- Skip unplaced origin placeholders
+                if math.abs(loc.X) > 1.0 or math.abs(loc.Y) > 1.0 or math.abs(loc.Z) > 1.0 then
+                    local yaw = 0.0
+                    local ok_r, rot = pcall(function() return enemy:K2_GetActorRotation() end)
+                    if ok_r and rot and rot.Yaw ~= nil then
+                        yaw = rot.Yaw
+                    end
+                    lines[#lines + 1] = string.format("%.1f|%.1f|%.1f|%.1f", loc.X, loc.Y, loc.Z, yaw)
                 end
-                lines[#lines + 1] = string.format("%.1f|%.1f|%.1f|%.1f", loc.X, loc.Y, loc.Z, yaw)
             end
         end
     end
@@ -251,7 +233,7 @@ local function write_map_telemetry()
     -- Refresh enemy roster every 4 ticks (200ms); stream live coords/yaw every tick (50ms)
     if connected == 1 and map_raw ~= "Logo" and map_raw ~= "Menu" and map_raw ~= "Entry" then
         if tick_counter % 4 == 1 then
-            refresh_enemy_cache(player_addr)
+            refresh_enemy_cache(map_raw, player_addr)
         end
         write_enemies_file()
     elseif #cached_enemies > 0 then
