@@ -16,6 +16,7 @@ namespace {
 
 constexpr float kPi = 3.14159265358979323846f;
 constexpr float kDegToRad = kPi / 180.0f;
+constexpr float kZIndicatorThreshold = 260.0f; // >2.6m above/below player shows up/down arrow
 
 std::wstring Utf8ToWide(const std::string& s) {
     if (s.empty()) return L"";
@@ -105,6 +106,64 @@ void DrawPoiGlyph(ImDrawList* dl, ImVec2 p, const std::string& type, float scale
     }
 }
 
+void DrawElevationIndicator(ImDrawList* dl, ImVec2 p, float dz, float scale = 1.0f) {
+    if (std::abs(dz) < kZIndicatorThreshold) {
+        return;
+    }
+    const float w = 3.6f * scale;
+    const float h = 3.6f * scale;
+    const float offset = 8.0f * scale;
+    ImU32 fill = IM_COL32(246, 248, 252, 245);
+    ImU32 outline = IM_COL32(12, 14, 18, 240);
+
+    if (dz > 0.0f) {
+        // Above player: small upward triangle above icon
+        ImVec2 tip(p.x, p.y - offset - h);
+        ImVec2 bl(p.x - w, p.y - offset);
+        ImVec2 br(p.x + w, p.y - offset);
+        dl->AddTriangleFilled(tip, bl, br, fill);
+        dl->AddTriangle(tip, bl, br, outline, 1.1f);
+    } else {
+        // Below player: small downward triangle below icon
+        ImVec2 tip(p.x, p.y + offset + h);
+        ImVec2 tl(p.x - w, p.y + offset);
+        ImVec2 tr(p.x + w, p.y + offset);
+        dl->AddTriangleFilled(tip, tl, tr, fill);
+        dl->AddTriangle(tip, tl, tr, outline, 1.1f);
+    }
+}
+
+void DrawEnemyArrow(ImDrawList* dl, ImVec2 center, float yaw_deg, float dz, float scale = 1.0f) {
+    float rad = yaw_deg * kDegToRad;
+    float c = std::cos(rad);
+    float s = std::sin(rad);
+
+    // Subtle red facing cone
+    float cone_len = 16.0f * scale;
+    float half_fov = 28.0f * kDegToRad;
+    ImVec2 left_pt(center.x + std::cos(rad - half_fov) * cone_len,
+                   center.y + std::sin(rad - half_fov) * cone_len);
+    ImVec2 right_pt(center.x + std::cos(rad + half_fov) * cone_len,
+                    center.y + std::sin(rad + half_fov) * cone_len);
+    dl->AddTriangleFilled(center, left_pt, right_pt, IM_COL32(242, 68, 68, 62));
+
+    auto rot = [&](float lx, float ly) -> ImVec2 {
+        return ImVec2(center.x + (lx * c - ly * s) * scale,
+                      center.y + (lx * s + ly * c) * scale);
+    };
+    ImVec2 tip = rot(6.8f, 0.0f);
+    ImVec2 wing_l = rot(-4.8f, -4.3f);
+    ImVec2 notch = rot(-2.2f, 0.0f);
+    ImVec2 wing_r = rot(-4.8f, 4.3f);
+
+    ImVec2 pts[4] = {tip, wing_l, notch, wing_r};
+    dl->AddTriangleFilled(tip, wing_l, notch, IM_COL32(248, 78, 78, 255));
+    dl->AddTriangleFilled(tip, notch, wing_r, IM_COL32(214, 42, 42, 255));
+    dl->AddPolyline(pts, 4, IM_COL32(18, 10, 10, 240), ImDrawFlags_Closed, 1.35f);
+
+    DrawElevationIndicator(dl, center, dz, scale * 0.92f);
+}
+
 void DrawPlayerArrow(ImDrawList* dl, ImVec2 center, float yaw_deg, float scale = 1.0f) {
     // UE4 top-down: +X is right (0 deg), +Y is down (+90 deg)
     float rad = yaw_deg * kDegToRad;
@@ -172,10 +231,46 @@ void MapSystem::Init(const std::wstring& mod_root) {
     maps_dir_ = mod_root + L"\\maps";
     trails_dir_ = mod_root + L"\\runtime\\trails";
     prefs_path_ = mod_root + L"\\runtime\\map_prefs.cfg";
+    enemies_path_ = mod_root + L"\\runtime\\map_enemies.cfg";
     CreateDirectoryW((mod_root + L"\\runtime").c_str(), nullptr);
     CreateDirectoryW(trails_dir_.c_str(), nullptr);
     LoadManifest();
     LoadPrefs();
+}
+
+void MapSystem::PollEnemies() {
+    uint64_t now = GetTickCount64();
+    if (now - last_enemy_poll_tick_ < 50) {
+        return;
+    }
+    last_enemy_poll_tick_ = now;
+
+    if (enemies_path_.empty()) return;
+    std::ifstream ifs(enemies_path_, std::ios::binary);
+    if (!ifs.is_open()) {
+        live_enemies_.clear();
+        return;
+    }
+
+    std::vector<LiveEnemy> parsed;
+    std::string line;
+    while (std::getline(ifs, line)) {
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        if (line.empty()) continue;
+        auto parts = SplitPipe(line);
+        if (parts.size() >= 4) {
+            try {
+                LiveEnemy e;
+                e.x = std::stof(parts[0]);
+                e.y = std::stof(parts[1]);
+                e.z = std::stof(parts[2]);
+                e.yaw = std::stof(parts[3]);
+                parsed.push_back(e);
+            } catch (...) {
+            }
+        }
+    }
+    live_enemies_ = std::move(parsed);
 }
 
 void MapSystem::LoadPrefs() {
@@ -198,6 +293,8 @@ void MapSystem::LoadPrefs() {
                 minimap_zoom_ = std::clamp(std::stof(v), 1.2f, 6.0f);
             } else if (k == "visible") {
                 minimap_visible_ = (v == "1");
+            } else if (k == "enemies") {
+                show_enemies_ = (v == "1");
             }
         } catch (...) {
         }
@@ -212,6 +309,7 @@ void MapSystem::SavePrefs() {
     ofs << "size=" << minimap_size_ << "\n";
     ofs << "zoom=" << minimap_zoom_ << "\n";
     ofs << "visible=" << (minimap_visible_ ? 1 : 0) << "\n";
+    ofs << "enemies=" << (show_enemies_ ? 1 : 0) << "\n";
 }
 
 void MapSystem::Shutdown() {
@@ -475,6 +573,7 @@ void MapSystem::UpdateAndRender(ID3D11Device* device, const GameTelemetry& telem
     }
 
     RecordTrail(telemetry.map_raw, telemetry.pos_x, telemetry.pos_y, telemetry.pos_z);
+    PollEnemies();
     if (info && device) {
         EnsureLevelTexture(device, info->id);
     }
@@ -600,7 +699,7 @@ void MapSystem::RenderMinimap(const GameTelemetry& telemetry, const MapLevelInfo
                 }
             }
 
-            // Draw static POIs
+            // Draw static POIs with relative Z elevation arrows
             for (const auto& poi : info->pois) {
                 if (poi.type == "portal" && !show_portals_) continue;
                 if (poi.type == "upgrade" && !show_upgrades_) continue;
@@ -611,6 +710,18 @@ void MapSystem::RenderMinimap(const GameTelemetry& telemetry, const MapLevelInfo
                 if (sp.x >= canvas_p0.x - 10 && sp.x <= canvas_p1.x + 10 &&
                     sp.y >= canvas_p0.y - 10 && sp.y <= canvas_p1.y + 10) {
                     DrawPoiGlyph(dl, sp, poi.type, 0.88f);
+                    DrawElevationIndicator(dl, sp, poi.z - smooth_z_, 0.85f);
+                }
+            }
+
+            // Draw live enemies (facing arrow + Z indicator)
+            if (show_enemies_) {
+                for (const auto& en : live_enemies_) {
+                    ImVec2 sp = world_to_screen(en.x, en.y);
+                    if (sp.x >= canvas_p0.x - 12 && sp.x <= canvas_p1.x + 12 &&
+                        sp.y >= canvas_p0.y - 12 && sp.y <= canvas_p1.y + 12) {
+                        DrawEnemyArrow(dl, sp, en.yaw, en.z - smooth_z_, 0.92f);
+                    }
                 }
             }
 
@@ -762,6 +873,7 @@ void MapSystem::RenderWorldMap(const GameTelemetry& telemetry, const MapLevelInf
 
             // Draw POIs & check hover tooltip
             const MapPoi* hovered_poi = nullptr;
+            const LiveEnemy* hovered_enemy = nullptr;
             float best_d2 = 14.0f * 14.0f;
             for (const auto& poi : info->pois) {
                 if (poi.type == "portal" && !show_portals_) continue;
@@ -773,6 +885,7 @@ void MapSystem::RenderWorldMap(const GameTelemetry& telemetry, const MapLevelInf
                 WorldToUV(*info, poi.x, poi.y, u, v);
                 ImVec2 sp = uv_to_screen(u, v);
                 DrawPoiGlyph(dl, sp, poi.type, 1.15f);
+                DrawElevationIndicator(dl, sp, poi.z - smooth_z_, 1.05f);
                 if (hovered) {
                     float dx = io.MousePos.x - sp.x;
                     float dy = io.MousePos.y - sp.y;
@@ -780,6 +893,27 @@ void MapSystem::RenderWorldMap(const GameTelemetry& telemetry, const MapLevelInf
                     if (d2 < best_d2) {
                         best_d2 = d2;
                         hovered_poi = &poi;
+                        hovered_enemy = nullptr;
+                    }
+                }
+            }
+
+            // Draw live enemies on world map
+            if (show_enemies_) {
+                for (const auto& en : live_enemies_) {
+                    float u, v;
+                    WorldToUV(*info, en.x, en.y, u, v);
+                    ImVec2 sp = uv_to_screen(u, v);
+                    DrawEnemyArrow(dl, sp, en.yaw, en.z - smooth_z_, 1.10f);
+                    if (hovered) {
+                        float dx = io.MousePos.x - sp.x;
+                        float dy = io.MousePos.y - sp.y;
+                        float d2 = dx * dx + dy * dy;
+                        if (d2 < best_d2) {
+                            best_d2 = d2;
+                            hovered_enemy = &en;
+                            hovered_poi = nullptr;
+                        }
                     }
                 }
             }
@@ -797,14 +931,30 @@ void MapSystem::RenderWorldMap(const GameTelemetry& telemetry, const MapLevelInf
             WorldToUV(*info, smooth_x_, smooth_y_, pu, pv);
             DrawPlayerArrow(dl, uv_to_screen(pu, pv), smooth_yaw_, 1.28f);
 
-            if (hovered_poi) {
+            auto z_tag = [](float dz) -> const char* {
+                if (dz > kZIndicatorThreshold) return "上方 ▲";
+                if (dz < -kZIndicatorThreshold) return "下方 ▼";
+                return "同层";
+            };
+
+            if (hovered_enemy) {
+                float ddx = hovered_enemy->x - telemetry.pos_x;
+                float ddy = hovered_enemy->y - telemetry.pos_y;
+                float dist_m = std::sqrt(ddx * ddx + ddy * ddy) / 100.0f;
+                float dz = hovered_enemy->z - telemetry.pos_z;
+                ImGui::BeginTooltip();
+                ImGui::TextColored(ImVec4(0.98f, 0.42f, 0.42f, 1.0f), "存活敌人");
+                ImGui::Text("距离: %.0f 米 | 高差: %+.0f 米 (%s)", dist_m, dz / 100.0f, z_tag(dz));
+                ImGui::TextDisabled("朝向: %.0f°", WrapAngleDeg(hovered_enemy->yaw));
+                ImGui::EndTooltip();
+            } else if (hovered_poi) {
                 float ddx = hovered_poi->x - telemetry.pos_x;
                 float ddy = hovered_poi->y - telemetry.pos_y;
-                float dist_m = std::sqrt(ddx * ddx + ddy * ddy) / 100.0f; // UE4 100 uu = 1m
-                float dz_m = (hovered_poi->z - telemetry.pos_z) / 100.0f;
+                float dist_m = std::sqrt(ddx * ddx + ddy * ddy) / 100.0f;
+                float dz = hovered_poi->z - telemetry.pos_z;
                 ImGui::BeginTooltip();
                 ImGui::TextColored(ImVec4(0.95f, 0.84f, 0.48f, 1.0f), "%s", hovered_poi->label.c_str());
-                ImGui::Text("距离: %.0f 米 | 高差: %+.0f 米", dist_m, dz_m);
+                ImGui::Text("距离: %.0f 米 | 高差: %+.0f 米 (%s)", dist_m, dz / 100.0f, z_tag(dz));
                 ImGui::TextDisabled("坐标: (%.0f, %.0f, %.0f)", hovered_poi->x, hovered_poi->y, hovered_poi->z);
                 ImGui::EndTooltip();
             }
@@ -848,7 +998,7 @@ void MapSystem::RenderWorldMap(const GameTelemetry& telemetry, const MapLevelInf
         ImGui::Text("海拔: %.0f  朝向: %.0f°", telemetry.pos_z, WrapAngleDeg(smooth_yaw_));
         if (info) {
             size_t tcnt = trails_.count(info->id) ? trails_[info->id].size() : 0;
-            ImGui::TextDisabled("已探索足迹点: %zu", tcnt);
+            ImGui::TextDisabled("探索足迹: %zu | 存活敌人: %zu", tcnt, live_enemies_.size());
         }
 
         ImGui::Spacing();
@@ -898,11 +1048,15 @@ void MapSystem::RenderWorldMap(const GameTelemetry& telemetry, const MapLevelInf
         ImGui::TextColored(ImVec4(0.90f, 0.78f, 0.44f, 1.0f), "图例与筛选");
         ImGui::Separator();
         ImGui::Checkbox("探索足迹 (按高度着色)", &show_trail_);
+        if (ImGui::Checkbox("存活敌人 (红色朝向箭头)", &show_enemies_)) {
+            SavePrefs();
+        }
         ImGui::Checkbox("关卡出口 (青色圆环)", &show_portals_);
         ImGui::Checkbox("生命上限/护盾币 (金色菱形)", &show_upgrades_);
         ImGui::Checkbox("应急药水 (绿色十字)", &show_flasks_);
         ImGui::Checkbox("滑索起点 (橙色三角)", &show_ziplines_);
         ImGui::Checkbox("装备/武器拾取 (紫色方块)", &show_weapons_);
+        ImGui::TextDisabled("图标 ▲ 表示高于你 · ▼ 表示低于你");
 
         ImGui::Spacing();
         if (info && ImGui::Button("清空本关探索足迹", ImVec2(-1, 0))) {

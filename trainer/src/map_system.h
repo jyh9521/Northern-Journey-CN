@@ -49,6 +49,13 @@ struct CustomPin {
     float z = 0.0f;
 };
 
+struct LiveEnemy {
+    float x = 0.0f;
+    float y = 0.0f;
+    float z = 0.0f;
+    float yaw = 0.0f;
+};
+
 class MapSystem {
 public:
     void Init(const std::wstring& mod_root);
@@ -68,6 +75,7 @@ private:
     void LoadManifest();
     void LoadPrefs();
     void SavePrefs();
+    void PollEnemies();
     void EnsureLevelTexture(ID3D11Device* device, const std::string& level_id);
     void ReleaseTexture();
     bool LoadPngToSRV(ID3D11Device* device, const std::wstring& path, ID3D11ShaderResourceView** out_srv);
@@ -84,6 +92,7 @@ private:
     std::wstring maps_dir_;
     std::wstring trails_dir_;
     std::wstring prefs_path_;
+    std::wstring enemies_path_;
 
     std::unordered_map<std::string, MapLevelInfo> levels_;
     std::string loaded_tex_level_;
@@ -92,6 +101,8 @@ private:
     std::unordered_map<std::string, std::vector<TrailPoint>> trails_;
     std::unordered_map<std::string, bool> trail_loaded_;
     std::unordered_map<std::string, CustomPin> custom_pins_;
+    std::vector<LiveEnemy> live_enemies_;
+    uint64_t last_enemy_poll_tick_ = 0;
 
     bool minimap_visible_ = true;
     bool world_map_open_ = false;
@@ -118,6 +129,7 @@ private:
 
     // Filter toggles
     bool show_trail_ = true;
+    bool show_enemies_ = true;
     bool show_portals_ = true;
     bool show_upgrades_ = true;
     bool show_flasks_ = true;

@@ -1,5 +1,5 @@
 -- Northern Journey (Skog) Standalone Map System (UE4SS Lua Backend)
--- Read-only telemetry feeder for NJMap (M: World Map, N: Minimap)
+-- Read-only telemetry & live enemy feeder for NJMap (M: World Map, N: Minimap)
 -- Completely decoupled from NJTrainer and localization _P.pak
 
 local UEHelpers = require("UEHelpers")
@@ -19,6 +19,7 @@ local MOD_ROOT = get_mod_root()
 local MODS_DIR = MOD_ROOT:match("^(.*)\\[^\\]+$") or MOD_ROOT
 local RUNTIME_DIR = MOD_ROOT .. "\\runtime"
 local TELEMETRY_PATH = RUNTIME_DIR .. "\\map_telemetry.cfg"
+local ENEMIES_PATH = RUNTIME_DIR .. "\\map_enemies.cfg"
 local HOST_DLL = MODS_DIR .. "\\shared\\nj_overlay_host.dll"
 
 print("[NJMap] Mod root: " .. MOD_ROOT)
@@ -60,6 +61,12 @@ local MAP_CN_NAMES = {
     Slutten = "终章·归途",
 }
 
+local function safe_get(obj, prop)
+    local ok, val = pcall(function() return obj[prop] end)
+    if ok then return val end
+    return nil
+end
+
 local function find_player()
     local p = FindFirstOf("FirstPersonCharacter_C")
     if p and p:IsValid() then
@@ -68,11 +75,130 @@ local function find_player()
     return nil
 end
 
+-- Identify live enemy Pawns under /Game/fiende/ while excluding corpses, triggers, projectiles
+local function is_enemy_class_name(full_name_lower)
+    if not full_name_lower or not full_name_lower:find("/fiende/", 1, true) then
+        return false
+    end
+    -- Extract short class name after last dot
+    local short = full_name_lower:match("%.([^%.]+)$") or full_name_lower
+    -- Exclude death corpses (*_do_c, *_dod_c, *do_c)
+    if short:match("_do_c$") or short:match("_dod_c$") or short:match("do_c$") then
+        return false
+    end
+    -- Exclude non-combat helper/trigger/projectile blueprints
+    if short:find("activate", 1, true)
+        or short:find("deactivate", 1, true)
+        or short:find("trigger", 1, true)
+        or short:find("teller", 1, true)
+        or short:find("spawner", 1, true)
+        or short:find("kule", 1, true)
+        or short:find("lyd", 1, true)
+        or short:find("royk", 1, true)
+    then
+        return false
+    end
+    return true
+end
+
+local function is_enemy_alive(actor)
+    if not actor or not actor:IsValid() then
+        return false
+    end
+    local hidden = safe_get(actor, "bHidden")
+    if hidden == true then
+        return false
+    end
+    local dead = safe_get(actor, "Dead")
+    if dead == true then
+        return false
+    end
+    local is_dead = safe_get(actor, "bIsDead")
+    if is_dead == true then
+        return false
+    end
+    local dod = safe_get(actor, "Dod")
+    if dod == true then
+        return false
+    end
+    local life = safe_get(actor, "Life")
+    if type(life) == "number" and life <= 0 then
+        return false
+    end
+    local liv = safe_get(actor, "Liv")
+    if type(liv) == "number" and liv <= 0 then
+        return false
+    end
+    local health = safe_get(actor, "Health")
+    if type(health) == "number" and health <= 0 then
+        return false
+    end
+    return true
+end
+
+local cached_enemies = {}
+local tick_counter = 0
+
+local function refresh_enemy_cache(player_addr)
+    local next_list = {}
+    local pawns = FindAllOf("Pawn")
+    if pawns then
+        for _, pawn in ipairs(pawns) do
+            if pawn and pawn:IsValid() then
+                local addr = 0
+                pcall(function() addr = pawn:GetAddress() end)
+                if addr ~= player_addr then
+                    local ok_cls, cls_name = pcall(function()
+                        local c = pawn:GetClass()
+                        return c and c:GetFullName() or ""
+                    end)
+                    if ok_cls and cls_name and is_enemy_class_name(cls_name:lower()) then
+                        if is_enemy_alive(pawn) then
+                            next_list[#next_list + 1] = pawn
+                        end
+                    end
+                end
+            end
+        end
+    end
+    cached_enemies = next_list
+end
+
+local function write_enemies_file()
+    local lines = {}
+    for _, enemy in ipairs(cached_enemies) do
+        if is_enemy_alive(enemy) then
+            local ok_l, loc = pcall(function() return enemy:K2_GetActorLocation() end)
+            if ok_l and loc and loc.X and loc.Y and loc.Z then
+                local yaw = 0.0
+                local ok_r, rot = pcall(function() return enemy:K2_GetActorRotation() end)
+                if ok_r and rot and rot.Yaw ~= nil then
+                    yaw = rot.Yaw
+                end
+                lines[#lines + 1] = string.format("%.1f|%.1f|%.1f|%.1f", loc.X, loc.Y, loc.Z, yaw)
+            end
+        end
+    end
+
+    local f = io.open(ENEMIES_PATH, "wb")
+    if f then
+        if #lines > 0 then
+            f:write(table.concat(lines, "\n") .. "\n")
+        else
+            f:write("")
+        end
+        f:close()
+    end
+end
+
 local function write_map_telemetry()
+    tick_counter = tick_counter + 1
+
     local connected = 0
     local map_raw = ""
     local map_name = "主菜单"
     local px, py, pz, yaw = 0.0, 0.0, 0.0, 0.0
+    local player_addr = 0
 
     local world = UEHelpers.GetWorld()
     if world and world:IsValid() then
@@ -86,6 +212,7 @@ local function write_map_telemetry()
     local player = find_player()
     if player and player:IsValid() then
         connected = 1
+        pcall(function() player_addr = player:GetAddress() end)
         local ok, loc = pcall(function() return player:K2_GetActorLocation() end)
         if ok and loc then
             px, py, pz = loc.X or 0, loc.Y or 0, loc.Z or 0
@@ -122,9 +249,20 @@ local function write_map_telemetry()
         f:write(table.concat(lines, "\n") .. "\n")
         f:close()
     end
+
+    -- Refresh enemy roster every 4 ticks (200ms); stream live coords/yaw every tick (50ms)
+    if connected == 1 and map_raw ~= "Logo" and map_raw ~= "Menu" and map_raw ~= "Entry" then
+        if tick_counter % 4 == 1 then
+            refresh_enemy_cache(player_addr)
+        end
+        write_enemies_file()
+    elseif #cached_enemies > 0 then
+        cached_enemies = {}
+        write_enemies_file()
+    end
 end
 
--- Poll on GameThread every 50ms (20Hz) for smooth minimap tracking
+-- Poll on GameThread every 50ms (20Hz) for smooth minimap & live enemy tracking
 LoopAsync(50, function()
     ExecuteInGameThread(function()
         pcall(write_map_telemetry)
@@ -132,4 +270,4 @@ LoopAsync(50, function()
     return false
 end)
 
-print("[NJMap] Standalone map telemetry loop initialized.")
+print("[NJMap] Standalone map & live enemy telemetry loop initialized.")
