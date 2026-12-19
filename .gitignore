@@ -17,6 +17,8 @@
 /scratch/
 /tmp/
 /temp/
+/trainer/maps/
+/.agents/
 .cache/
 .cache-*/
 
