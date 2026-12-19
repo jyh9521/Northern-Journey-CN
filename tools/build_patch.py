@@ -10,6 +10,7 @@ import struct
 import sys
 
 import extract_ftext
+import font_metrics
 import inspect_game
 import kismet
 import locres
@@ -89,7 +90,17 @@ def verify_fonts_config(fonts_cfg_path, font_dir):
         fkey = target['font_key']
         if fkey not in loaded_blobs:
             raise ValueError(f'unknown font_key in ufont_targets: {fkey}')
-        ufont_payloads[pak_rel] = loaded_blobs[fkey]
+        blob = loaded_blobs[fkey]
+        vm = target.get('vertical_metrics')
+        if vm is not None:
+            blob = font_metrics.patch_vertical_metrics(
+                blob,
+                target_upem=vm['upem'],
+                target_ascender=vm['ascender'],
+                target_descender=vm['descender'],
+                target_line_gap=vm.get('line_gap', 0),
+            )
+        ufont_payloads[pak_rel] = blob
 
     return cfg, ufont_payloads, font_records
 

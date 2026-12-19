@@ -34,17 +34,35 @@
     {
       "pak_path": "Skog/Content/FirstPersonBP/Blueprints/ArchitectsDaughter-Regular.ufont",
       "font_key": "lxgw_wenkai_screen",
-      "role": "日志手写笔记与任务说明（JournalHUD）"
+      "role": "日志手写笔记与任务说明（JournalHUD）",
+      "vertical_metrics": {
+        "upem": 1024,
+        "ascender": 1010,
+        "descender": -413,
+        "line_gap": 0
+      }
     },
     {
       "pak_path": "Skog/Content/FirstPersonBP/Blueprints/EagleLake-Regular.ufont",
       "font_key": "lxgw_wenkai_screen",
-      "role": "主菜单、暂停与设置面板、NPC 对话、武器栏与传送界面主字体"
+      "role": "主菜单、暂停与设置面板、NPC 对话、武器栏与传送界面主字体",
+      "vertical_metrics": {
+        "upem": 2048,
+        "ascender": 2420,
+        "descender": -925,
+        "line_gap": 0
+      }
     },
     {
       "pak_path": "Skog/Content/FirstPersonBP/Blueprints/Milonga-Regular.ufont",
       "font_key": "lxgw_wenkai_screen",
-      "role": "设置界面、HUD 与武器栏装饰副标题字体"
+      "role": "设置界面、HUD 与武器栏装饰副标题字体",
+      "vertical_metrics": {
+        "upem": 1000,
+        "ascender": 990,
+        "descender": -260,
+        "line_gap": 0
+      }
     }
   ]
 }
