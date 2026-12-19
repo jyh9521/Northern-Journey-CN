@@ -479,7 +479,7 @@ static void RenderTrainerUI() {
                 g_settings.inf_ammo = false;
                 g_settings.inf_flask = false;
                 g_settings.stealth = false;
-                g_settings.no_fall_death = true;
+                g_settings.no_fall_death = false;
                 g_settings.fly_mode = false;
                 g_settings.noclip = false;
                 g_settings.walk_speed_mult = 1.0f;

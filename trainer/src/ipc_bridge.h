@@ -9,7 +9,7 @@ struct TrainerSettings {
     bool inf_ammo = false;
     bool inf_flask = false;
     bool stealth = false;
-    bool no_fall_death = true;
+    bool no_fall_death = false;
     bool fly_mode = false;
     bool noclip = false;
 
