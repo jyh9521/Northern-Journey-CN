@@ -1,8 +1,6 @@
 # 《北方之旅 (Northern Journey)》简体中文汉化补丁 · 地图系统 · 内置修改器
 
 面向 Windows PC（Steam 版）《Northern Journey》（北方之旅，内部工程代号 `Skog`）的完整简体中文汉化与可选扩展工程，包含**全量简体中文汉化补丁**、**独立离线地形地图系统**与**独立中文内置修改器**三大解耦模块。
-
-- **作者**：伯翎飞云（[https://blog.blfy.cc/](https://blog.blfy.cc/)）
 - **支持版本**：Windows x64 Steam 版（AppID `1639790`，`buildid 11481592`，Unreal Engine `4.22`）
 
 ---
@@ -92,3 +90,6 @@ python -X utf8 trainer/install_trainer.py install --game-dir $Game
 - 翻译与规范：[翻译工作流](TRANSLATING.md) · [中文风格规范](locales/zh-CN/STYLE.md) · [术语表](locales/zh-CN/glossary.json)
 
 本仓库原创工具代码与工程文档采用 [MIT](LICENSE) 许可，原创中文译文采用 [CC BY-SA 4.0](LICENSE-translations.md) 许可。构建所用的思源黑体与霞鹜文楷屏幕阅读版遵循 SIL Open Font License 1.1（完整声明见 [assets/OFL-1.1.txt](assets/OFL-1.1.txt) 与 [许可与分发边界](LICENSING.md)）。本仓库源码不提交任何原版游戏资产或可执行文件。
+
+---
+[伯翎飞云](https://blog.blfy.cc/)
