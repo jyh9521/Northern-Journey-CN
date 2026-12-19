@@ -175,6 +175,48 @@
       "preferred": "雷霆法杖",
       "category": "weapon",
       "notes": "召唤闪电攻击二重身的法杖"
+    },
+    {
+      "source": "Drowned Veins",
+      "preferred": "沉水矿脉",
+      "category": "location",
+      "notes": "水淹矿道区域"
+    },
+    {
+      "source": "Primordial Abyss",
+      "preferred": "太初深渊",
+      "category": "location",
+      "notes": "后期异界深渊关卡"
+    },
+    {
+      "source": "Changeling Island",
+      "preferred": "换生灵岛",
+      "category": "location",
+      "notes": "源自北欧传说换生灵（Changeling / Bytting）"
+    },
+    {
+      "source": "The Absorber",
+      "preferred": "吞噬者",
+      "category": "character",
+      "notes": "太初深渊中的古老存在"
+    },
+    {
+      "source": "Rehtom Dnarg",
+      "preferred": "母祖（Rehtom Dnarg）",
+      "category": "character",
+      "notes": "Grand Mother 倒写体，首次出现或语境需要时可译作外祖母/母祖"
+    },
+    {
+      "source": "Dlihc Dnarg",
+      "preferred": "孙儿（Dlihc Dnarg）",
+      "category": "character",
+      "notes": "Grand Child 倒写体"
+    },
+    {
+      "source": "Huldra",
+      "preferred": "林中妖女（胡尔德拉）",
+      "category": "creature",
+      "notes": "北欧森林女妖传说"
     }
   ]
 }

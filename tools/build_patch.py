@@ -252,7 +252,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--game-dir', type=Path, required=True)
     parser.add_argument('--manifest', type=Path, default=root / 'manifest/inputs.json')
-    parser.add_argument('--catalog', type=Path, default=root / 'locales/zh-CN/poc_catalog.json')
+    parser.add_argument('--catalog', type=Path, default=root / 'locales/zh-CN/catalog.json')
     parser.add_argument('--fonts-config', type=Path, default=root / 'locales/zh-CN/fonts.json')
     parser.add_argument('--font-dir', type=Path, default=root / 'build/dependencies')
     parser.add_argument('--locres-target', choices=('game', 'engine', 'both'), default='both')

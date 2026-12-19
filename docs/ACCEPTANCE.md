@@ -4,11 +4,11 @@
 
 ## 1. 五级验证门禁（G0–G4）
 
-| 门禁 | 最低通过条件 | 当前状态（`buildid 11481592` / `poc-zh-CN-001`） |
+| 门禁 | 最低通过条件 | 当前状态（`buildid 11481592` / `full-ftext-zh-CN-002`） |
 |---|---|---|
 | **G0 输入校验** | 目标目录所有受控输入文件的字节长度、SHA-256 及 Pak v8 索引摘要与 [manifest/inputs.json](../manifest/inputs.json) 完全一致；异常修改、缺失或加密包在写入前被拒绝 | **`pass`**（`tools/inspect_game.py verify-inputs` 与 `tools/build_patch.py` 实测通过） |
-| **G1 数据校验** | 纳入构建的翻译目录通过 `validate_catalog.py --release`、原版 Pak 源文本精确绑定检查与中文句末标点检查 | **`pass`（PoC 范围）**（[locales/zh-CN/poc_catalog.json](../locales/zh-CN/poc_catalog.json) 共 `501` 条词条全部通过 `--release` 与源绑定核验；剩余 `455` 条中后期 `FText` 与蓝图 `FString` 待纳入） |
-| **G2 离线资源** | `LocMeta v0` / `LocRes v2` 编译回读逐条一致；`_P.pak` 通过 Pak v8 结构解析与双次独立构建字节级一致性核对 | **`pass`（PoC 范围）**（`poc-zh-CN-001` 双次构建输出 SHA-256 均为 `374e13996798cf515412259d075c082022d30ad21585852088ba91bfd0d5013c`，回读 100% 匹配） |
+| **G1 数据校验** | 纳入构建的翻译目录通过 `validate_catalog.py --release`、原版 Pak 源文本精确绑定检查与中文句末标点检查 | **`pass`（全量 `FText` 范围）**（[locales/zh-CN/catalog.json](../locales/zh-CN/catalog.json) 共 `956 / 956` 条 `FText` 全部通过 `--release` 与源绑定核验；蓝图/地图 `FString` 与贴图文字待纳入） |
+| **G2 离线资源** | `LocMeta v0` / `LocRes v2` 编译回读逐条一致；`_P.pak` 通过 Pak v8 结构解析与双次独立构建字节级一致性核对 | **`pass`（全量 `FText` 范围）**（`full-ftext-zh-CN-002` 双次构建输出 SHA-256 均为 `94de8eab3cb8426d09e0911a98beb92f48dcf69c040c46af2c909c7222f41220`，回读 100% 匹配） |
 | **G3 实机运行** | 候选补丁在命名环境下完成冷启动、主菜单、设置、首图 NPC 对话、日志与地图界面、拾取/按键交互提示、长文本换行、新旧存档读写与跨关卡传送验证，且附有绑定候选包 SHA-256 的实机截图记录 | **`not_run`**（候选包已就绪，待测试者手动实机运行反馈） |
 | **G4 分发与恢复** | 独立分发的补丁包完成干净安装、重复安装、升级、冲突拦截与卸载恢复测试，卸载后游戏目录恢复原版校验基线且可正常启动 | **`not_run`**（`tools/install_patch.py` 已通过合成环境事务回归单测，待在正式候选包上结合实机启动做端到端验收） |
 

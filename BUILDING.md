@@ -8,12 +8,12 @@
 |---|---|
 | 目标游戏与构建 | 《Northern Journey》Windows x64 Steam 版（AppID `1639790`，`buildid 11481592`） |
 | 支持的输入清单 | [manifest/inputs.json](manifest/inputs.json) |
-| 语言目录与字体配置 | [locales/zh-CN/poc_catalog.json](locales/zh-CN/poc_catalog.json)、[locales/zh-CN/fonts.json](locales/zh-CN/fonts.json) |
+| 语言目录与字体配置 | [locales/zh-CN/catalog.json](locales/zh-CN/catalog.json)（全量 `FText`）、[locales/zh-CN/poc_catalog.json](locales/zh-CN/poc_catalog.json)（PoC 归档）、[locales/zh-CN/fonts.json](locales/zh-CN/fonts.json) |
 | 运行环境要求 | Windows / Linux，Python 3.10+ 标准库（零第三方 Python 包依赖），Git |
 | 构建入口 | `tools/build_patch.py`（工作目录为仓库根目录） |
 | 安装与恢复入口 | `tools/install_patch.py`（`install` / `status` / `uninstall`） |
 | 补丁归档文件名 | `Skog-WindowsNoEditor_P.pak`（投放至 `Skog/Content/Paks/`） |
-| 可复现性实测结果 | 独立双次构建输出 SHA-256 逐字节完全一致（`374e13996798cf515412259d075c082022d30ad21585852088ba91bfd0d5013c`） |
+| 可复现性实测结果 | 独立双次构建输出 SHA-256 逐字节完全一致（`94de8eab3cb8426d09e0911a98beb92f48dcf69c040c46af2c909c7222f41220`） |
 
 ## 2. 准备开源字体依赖
 
@@ -32,22 +32,22 @@
 $Game = "C:\Program Files (x86)\Steam\steamapps\common\Northern journey"
 
 # 1. 构建纯自研 Game.locres 候选包（执行完整 6.96 GB 原包 G0 SHA-256 核验 + G1 目录核验 + G2 Pak/LocRes 回读校验）
-python -X utf8 tools/build_patch.py --game-dir $Game --locres-target game --out-dir dist/poc-zh-CN-001
+python -X utf8 tools/build_patch.py --game-dir $Game --locres-target game --out-dir dist/full-ftext-zh-CN-002
 
 # 2. 构建双挂载本地对照包（额外从原版 Pak 读取 Engine.locres 合并覆盖词条，仅限本机实机排查使用）
-python -X utf8 tools/build_patch.py --game-dir $Game --quick-pak --locres-target both --out-dir dist/poc-zh-CN-001-dual
+python -X utf8 tools/build_patch.py --game-dir $Game --quick-pak --locres-target both --out-dir dist/full-ftext-zh-CN-002-dual
 ```
 
-`poc-zh-CN-001` 实测构建摘要（退出码 `0`）：
+`full-ftext-zh-CN-002` 实测构建摘要（退出码 `0`）：
 
-- 编译写入词条：`427` 条已译词条（另有 `74` 条 `keep_source` 原样保留项经源指纹校验后保持原值，合计 `501` 条）
-- 输出包体：`dist/poc-zh-CN-001/Skog-WindowsNoEditor_P.pak`（`95,694,055` 字节，6 个条目，SHA-256 `374e13996798cf515412259d075c082022d30ad21585852088ba91bfd0d5013c`）
-- 清单与许可证：`dist/poc-zh-CN-001/build_manifest.json`、`dist/poc-zh-CN-001/OFL-1.1.txt`
+- 编译写入词条：`822` 条已译词条（另有 `134` 条 `keep_source` 原样保留项经源指纹校验后保持原值，合计 `956 / 956` 条）
+- 输出包体：`dist/full-ftext-zh-CN-002/Skog-WindowsNoEditor_P.pak`（`95,733,944` 字节，6 个条目，SHA-256 `94de8eab3cb8426d09e0911a98beb92f48dcf69c040c46af2c909c7222f41220`）
+- 清单与许可证：`dist/full-ftext-zh-CN-002/build_manifest.json`、`dist/full-ftext-zh-CN-002/OFL-1.1.txt`
 
 如需从原版包重新提取或增量合并全部 956 条 `FText` 至本地工作目录：
 
 ```powershell
-python -X utf8 tools/extract_ftext.py --game-dir $Game --quick-pak --merge locales/zh-CN/poc_catalog.json --out work/merged_all_ftext.json
+python -X utf8 tools/extract_ftext.py --game-dir $Game --quick-pak --merge locales/zh-CN/catalog.json --out work/merged_all_ftext.json
 ```
 
 ## 4. 事务型安装、升级与卸载恢复
@@ -56,7 +56,7 @@ python -X utf8 tools/extract_ftext.py --game-dir $Game --quick-pak --merge local
 
 ```powershell
 # 安装或升级指定候选包
-python -X utf8 tools/install_patch.py install --game-dir $Game --patch-dir dist/poc-zh-CN-001
+python -X utf8 tools/install_patch.py install --game-dir $Game --patch-dir dist/full-ftext-zh-CN-002
 
 # 查看当前安装状态与哈希校验结果
 python -X utf8 tools/install_patch.py status --game-dir $Game
@@ -75,5 +75,6 @@ python -X utf8 tools/check_docs.py
 python -X utf8 tools/check_doc_voice.py
 python -X utf8 tools/validate_catalog.py examples/catalog.json --release
 python -X utf8 tools/validate_catalog.py locales/zh-CN/poc_catalog.json --release
+python -X utf8 tools/validate_catalog.py locales/zh-CN/catalog.json --release
 python -X utf8 tools/inspect_game.py --self-test
 ```

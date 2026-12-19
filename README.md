@@ -3,13 +3,13 @@
 面向 Windows PC（Steam 版）《Northern Journey》（北方之旅，内部工程代号 `Skog`）的可复现本地化工程仓库，包含输入身份校验清单、UE 4.22 `LocRes v2` 编译器、`Pak v8` 确定性补丁构建器、事务型安装/卸载脚本以及结构化中文译文目录。原版游戏文件需由玩家自行从正版渠道获取。
 
 > [!NOTE]
-> **当前处于最小概念验证候选阶段（`poc-zh-CN-001`），尚未完成实机画面（G3）验收与全流程覆盖。** 首轮概念验证目录 [locales/zh-CN/poc_catalog.json](locales/zh-CN/poc_catalog.json) 已覆盖全部全局 UI 界面（主菜单、暂停、设置、世界地图、12 把武器与说明、全流程日志任务与物品、快速传送界面、片尾船幕）及序章峡湾村落（`StartMap`）全部 NPC 对话，并已通过 G0/G1/G2 离线校验与双次确定性构建核对。实机测试均由测试者手动启动游戏完成，自动化脚本绝不启动或附加游戏进程。
+> **当前全量标准 `FText` 候选包（`full-ftext-zh-CN-002`）已通过离线构建与回读校验，尚未完成实机画面（G3）验收。** 完整译文目录 [locales/zh-CN/catalog.json](locales/zh-CN/catalog.json) 已覆盖游戏全部 `956` 条 `FText`（`822` 条简体中文译文 + `134` 条按理由原样保留项，涵盖主菜单、设置、暂停、世界地图、武器说明、完整日志与全流程关卡对话、石碑、信件及结局），并通过 G0/G1/G2 离线校验与双次确定性构建核对。实机测试由测试者手动启动游戏完成，自动化脚本绝不启动或附加游戏进程。
 
 ## 翻译进度与验证边界
 
 | 资源类别 | 纳入翻译/保留 | 离线源绑定审校 | 实机逐屏验收（G3） | 说明 |
 |---|---:|---:|---:|---|
-| 标准 `FText` 词条 | **501 / 956**（52.4%） | 501 / 956 | 待测（`not_run`） | 已译 427 条 + 按理由原样保留 74 条；剩余 455 条中后期关卡对话待纳入 |
+| 标准 `FText` 词条 | **956 / 956**（100%） | 956 / 956 | 待测（`not_run`） | 已译 822 条 + 按理由原样保留 134 条（含 39 条废弃示例图标签与按键/数字占位） |
 | 蓝图/地图 `FString` 提示 | 0 / 待冻结 | 0 | 待测（`not_run`） | 拾取提示、按键后缀（`] to open`）与滑索路线名，待 Kismet 偏移重定位器接入 |
 | 自定义运行时字体 | **4 / 4 套** | 4 / 4 套 | 待测（`not_run`） | 思源黑体 Regular 2.005（`01_biologic`）+ 霞鹜文楷等宽屏幕阅读版（其余 3 套） |
 | 候选图像文字贴图 | 0 / 52 个候选包 | 0 | 待测（`not_run`） | 路牌、书页与标题贴图待离线导出甄别英文像素文字 |
@@ -26,22 +26,22 @@
 
 以下命令在仓库根目录执行，依赖 Python 3.10+ 标准库，不修改任何原版游戏文件（完整字体准备说明见 [BUILDING.md](BUILDING.md)）：
 
-1. **构建概念验证补丁包**：
+1. **构建全量 `FText` 候选补丁包**（默认读取 [locales/zh-CN/catalog.json](locales/zh-CN/catalog.json)）：
 
 ```powershell
 $Game = "C:\Program Files (x86)\Steam\steamapps\common\Northern journey"
 
 # 方案 A（默认推荐验证）：纯自研 Game.locres + 4 套开源中文字体（不含任何原版提取字节）
-python -X utf8 tools/build_patch.py --game-dir $Game --locres-target game --out-dir dist/poc-zh-CN-001
+python -X utf8 tools/build_patch.py --game-dir $Game --locres-target game --out-dir dist/full-ftext-zh-CN-002
 
 # 方案 B（本地双挂载对照包）：同时并入本地原版 Engine.locres 副本，仅限本机测试，不可公开分发
-python -X utf8 tools/build_patch.py --game-dir $Game --quick-pak --locres-target both --out-dir dist/poc-zh-CN-001-dual
+python -X utf8 tools/build_patch.py --game-dir $Game --quick-pak --locres-target both --out-dir dist/full-ftext-zh-CN-002-dual
 ```
 
 2. **事务型安装、状态查询与一键卸载还原**（仅向 `Skog/Content/Paks/` 投放或移除 `Skog-WindowsNoEditor_P.pak` 与安装日志，遇到未知第三方 `_P.pak` 或外部改动会自动中止保护）：
 
 ```powershell
-python -X utf8 tools/install_patch.py install --game-dir $Game --patch-dir dist/poc-zh-CN-001
+python -X utf8 tools/install_patch.py install --game-dir $Game --patch-dir dist/full-ftext-zh-CN-002
 python -X utf8 tools/install_patch.py status --game-dir $Game
 python -X utf8 tools/install_patch.py uninstall --game-dir $Game
 ```
@@ -51,7 +51,7 @@ python -X utf8 tools/install_patch.py uninstall --game-dir $Game
    - 打开 `设置` 面板检查分辨率、帧率、视野开关及底部三行重置路径说明是否换行自然、无裁剪；
    - 点击 `新游戏` 观察序章划船独白（`在遥远的北方边地……`、船只漏水台词），上岸后与吹笛人、治安官、村里的傻子、先知、医生及发明家对话；
    - 按 `[J]` 检查日志面板（任务列表、物品、钥匙与右侧关卡标签）、按 `[M]` 检查大地图地名、按 `[Esc]` 检查暂停存档槽位与键位表；
-   - 若方案 A（`poc-zh-CN-001`）进游戏后字体已替换但文本仍为英文，说明引擎打包配置仅扫描 `Engine` 目标，可切换安装 `dist/poc-zh-CN-001-dual` 对照确认。
+   - 若方案 A（`full-ftext-zh-CN-002`）进游戏后字体已替换但文本仍为英文，说明引擎打包配置仅扫描 `Engine` 目标，可切换安装 `dist/full-ftext-zh-CN-002-dual` 对照确认。
 
 ## 公共离线检查（无需游戏与字体文件）
 
@@ -61,6 +61,7 @@ python -X utf8 tools/check_docs.py
 python -X utf8 tools/check_doc_voice.py
 python -X utf8 tools/validate_catalog.py examples/catalog.json --release
 python -X utf8 tools/validate_catalog.py locales/zh-CN/poc_catalog.json --release
+python -X utf8 tools/validate_catalog.py locales/zh-CN/catalog.json --release
 python -X utf8 tools/inspect_game.py --self-test
 ```
 
