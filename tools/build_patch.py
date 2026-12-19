@@ -11,6 +11,7 @@ import sys
 
 import extract_ftext
 import inspect_game
+import kismet
 import locres
 from validate_catalog import read_catalog, validate_catalog
 
@@ -115,6 +116,8 @@ def build_candidate_patch(
     locres_target='both',
     allow_draft=False,
     quick_pak=False,
+    blueprint_catalog_path=None,
+    include_umap_strings=False,
 ):
     errors, g0_summary = inspect_game.verify_game_inputs(game_dir, manifest_path, quick_pak=quick_pak)
     if errors:
@@ -161,6 +164,25 @@ def build_candidate_patch(
             locres_records,
         )
 
+    bp_stats = None
+    bp_display = None
+    bp_sha256 = None
+    if blueprint_catalog_path is not None:
+        bp_cat = read_catalog(blueprint_catalog_path)
+        bp_errors = kismet.validate_blueprint_catalog(bp_cat, release=not allow_draft)
+        if bp_errors:
+            raise ValueError(f'G1 blueprint catalog validation failed ({len(bp_errors)} errors): ' + '; '.join(bp_errors[:5]))
+        patched_bp, bp_stats = kismet.build_patched_blueprint_packages(
+            pak_path,
+            bp_cat,
+            include_umap=include_umap_strings,
+        )
+        pak_files.update(patched_bp)
+        repo_root_tmp = Path(__file__).resolve().parents[1]
+        bp_resolved = Path(blueprint_catalog_path).resolve()
+        bp_display = bp_resolved.relative_to(repo_root_tmp).as_posix() if bp_resolved.is_relative_to(repo_root_tmp) else bp_resolved.name
+        bp_sha256 = inspect_game.sha256_file(blueprint_catalog_path)
+
     patch_pak_bytes = build_pak_v8_archive(pak_files)
 
     out_root = Path(out_dir)
@@ -190,11 +212,15 @@ def build_candidate_patch(
         'g0_verification_mode': g0_summary['verification_mode'],
         'locres_target': locres_target,
         'contains_donor_engine_locres': locres_target in ('engine', 'both'),
-        'redistributable_publicly': locres_target == 'game',
+        'contains_donor_assets': (locres_target in ('engine', 'both')) or (blueprint_catalog_path is not None),
+        'redistributable_publicly': (locres_target == 'game') and (blueprint_catalog_path is None),
         'catalog_path': cat_display,
         'catalog_sha256': inspect_game.sha256_file(catalog_path),
         'catalog_counts': disposition_counts,
         'compiled_locres_entries': len(locres_records),
+        'blueprint_catalog_path': bp_display,
+        'blueprint_catalog_sha256': bp_sha256,
+        'blueprint_patch_stats': bp_stats,
         'fonts': font_records,
         'output_pak': {
             'filename': 'Skog-WindowsNoEditor_P.pak',
@@ -256,6 +282,8 @@ def main(argv=None):
     parser.add_argument('--fonts-config', type=Path, default=root / 'locales/zh-CN/fonts.json')
     parser.add_argument('--font-dir', type=Path, default=root / 'build/dependencies')
     parser.add_argument('--locres-target', choices=('game', 'engine', 'both'), default='both')
+    parser.add_argument('--blueprint-catalog', type=Path, default=None, help='optional blueprint_strings.json for local .uasset/.umap Kismet patching')
+    parser.add_argument('--include-umap-strings', action='store_true', help='also patch E_to_ride_ StrProperty entries in .umap files when --blueprint-catalog is set')
     parser.add_argument('--allow-draft', action='store_true', help='allow unapproved draft/untranslated entries during development')
     parser.add_argument('--quick-pak', action='store_true', help='use Pak index SHA-256 for fast local G0 check')
     parser.add_argument('--out-dir', type=Path, required=True)
@@ -272,6 +300,8 @@ def main(argv=None):
             locres_target=args.locres_target,
             allow_draft=args.allow_draft,
             quick_pak=args.quick_pak,
+            blueprint_catalog_path=args.blueprint_catalog,
+            include_umap_strings=args.include_umap_strings,
         )
     except (OSError, UnicodeError, ValueError) as exc:
         print(f'ERROR: {exc}', file=sys.stderr)

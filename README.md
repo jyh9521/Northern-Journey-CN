@@ -3,14 +3,14 @@
 面向 Windows PC（Steam 版）《Northern Journey》（北方之旅，内部工程代号 `Skog`）的可复现本地化工程仓库，包含输入身份校验清单、UE 4.22 `LocRes v2` 编译器、`Pak v8` 确定性补丁构建器、事务型安装/卸载脚本以及结构化中文译文目录。原版游戏文件需由玩家自行从正版渠道获取。
 
 > [!NOTE]
-> **当前全量标准 `FText` 候选包（`full-ftext-zh-CN-002`）已通过离线构建与回读校验，尚未完成实机画面（G3）验收。** 完整译文目录 [locales/zh-CN/catalog.json](locales/zh-CN/catalog.json) 已覆盖游戏全部 `956` 条 `FText`（`822` 条简体中文译文 + `134` 条按理由原样保留项，涵盖主菜单、设置、暂停、世界地图、武器说明、完整日志与全流程关卡对话、石碑、信件及结局），并通过 G0/G1/G2 离线校验与双次确定性构建核对。实机测试由测试者手动启动游戏完成，自动化脚本绝不启动或附加游戏进程。
+> **当前全量文本候选包（`full-ftext-zh-CN-002` 与含蓝图/地图提示的本地完整包 `full-zh-CN-003-all`）均已通过 G0/G1/G2 离线校验与确定性构建，尚未完成实机画面（G3）验收。** 标准 `FText` 目录 [locales/zh-CN/catalog.json](locales/zh-CN/catalog.json) 已覆盖游戏全部 `956` 条 `FText`（`822` 条译文 + `134` 条按理由原样保留），蓝图/地图目录 [locales/zh-CN/blueprint_strings.json](locales/zh-CN/blueprint_strings.json) 已覆盖全部 `189` 条玩家可见的 `EX_StringConst` 拾取/按键交互提示（`109` 个蓝图包）与 `.umap` 滑索路线描述（`5` 张关卡地图）。实机测试由测试者手动启动游戏完成，自动化脚本绝不启动或附加游戏进程。
 
 ## 翻译进度与验证边界
 
 | 资源类别 | 纳入翻译/保留 | 离线源绑定审校 | 实机逐屏验收（G3） | 说明 |
 |---|---:|---:|---:|---|
 | 标准 `FText` 词条 | **956 / 956**（100%） | 956 / 956 | 待测（`not_run`） | 已译 822 条 + 按理由原样保留 134 条（含 39 条废弃示例图标签与按键/数字占位） |
-| 蓝图/地图 `FString` 提示 | 0 / 待冻结 | 0 | 待测（`not_run`） | 拾取提示、按键后缀（`] to open`）与滑索路线名，待 Kismet 偏移重定位器接入 |
+| 蓝图/地图 `FString` 提示 | **189 / 189**（100%） | 189 / 189 | 待测（`not_run`） | `166` 条 Kismet 拾取/交互/教程提示 + `23` 条 `.umap` 滑索路线；`tools/kismet.py` 已在全部 4,746 个 `UFunction` 上通过零改动往返校验 |
 | 自定义运行时字体 | **4 / 4 套** | 4 / 4 套 | 待测（`not_run`） | 思源黑体 Regular 2.005（`01_biologic`）+ 霞鹜文楷等宽屏幕阅读版（其余 3 套） |
 | 候选图像文字贴图 | 0 / 52 个候选包 | 0 | 待测（`not_run`） | 路牌、书页与标题贴图待离线导出甄别英文像素文字 |
 
@@ -31,17 +31,17 @@
 ```powershell
 $Game = "C:\Program Files (x86)\Steam\steamapps\common\Northern journey"
 
-# 方案 A（默认推荐验证）：纯自研 Game.locres + 4 套开源中文字体（不含任何原版提取字节）
+# 方案 A（纯自研可分发包）：Game.locres + 4 套开源中文字体（不含任何原版提取字节）
 python -X utf8 tools/build_patch.py --game-dir $Game --locres-target game --out-dir dist/full-ftext-zh-CN-002
 
-# 方案 B（本地双挂载对照包）：同时并入本地原版 Engine.locres 副本，仅限本机测试，不可公开分发
-python -X utf8 tools/build_patch.py --game-dir $Game --quick-pak --locres-target both --out-dir dist/full-ftext-zh-CN-002-dual
+# 方案 B（本地完整体验包）：同时并入本地 Engine.locres、109 个重定位蓝图包与 5 张关卡滑索路线（仅限本机自建自用，不可公开分发）
+python -X utf8 tools/build_patch.py --game-dir $Game --quick-pak --locres-target both --blueprint-catalog locales/zh-CN/blueprint_strings.json --include-umap-strings --out-dir dist/full-zh-CN-003-all
 ```
 
 2. **事务型安装、状态查询与一键卸载还原**（仅向 `Skog/Content/Paks/` 投放或移除 `Skog-WindowsNoEditor_P.pak` 与安装日志，遇到未知第三方 `_P.pak` 或外部改动会自动中止保护）：
 
 ```powershell
-python -X utf8 tools/install_patch.py install --game-dir $Game --patch-dir dist/full-ftext-zh-CN-002
+python -X utf8 tools/install_patch.py install --game-dir $Game --patch-dir dist/full-zh-CN-003-all
 python -X utf8 tools/install_patch.py status --game-dir $Game
 python -X utf8 tools/install_patch.py uninstall --game-dir $Game
 ```
@@ -62,6 +62,7 @@ python -X utf8 tools/check_doc_voice.py
 python -X utf8 tools/validate_catalog.py examples/catalog.json --release
 python -X utf8 tools/validate_catalog.py locales/zh-CN/poc_catalog.json --release
 python -X utf8 tools/validate_catalog.py locales/zh-CN/catalog.json --release
+python -X utf8 tools/kismet.py --validate locales/zh-CN/blueprint_strings.json
 python -X utf8 tools/inspect_game.py --self-test
 ```
 

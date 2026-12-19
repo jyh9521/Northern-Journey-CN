@@ -8,7 +8,7 @@
 |---|---|
 | 目标游戏与构建 | 《Northern Journey》Windows x64 Steam 版（AppID `1639790`，`buildid 11481592`） |
 | 支持的输入清单 | [manifest/inputs.json](manifest/inputs.json) |
-| 语言目录与字体配置 | [locales/zh-CN/catalog.json](locales/zh-CN/catalog.json)（全量 `FText`）、[locales/zh-CN/poc_catalog.json](locales/zh-CN/poc_catalog.json)（PoC 归档）、[locales/zh-CN/fonts.json](locales/zh-CN/fonts.json) |
+| 语言目录与字体配置 | [locales/zh-CN/catalog.json](locales/zh-CN/catalog.json)（全量 `FText`）、[locales/zh-CN/blueprint_strings.json](locales/zh-CN/blueprint_strings.json)（蓝图/地图 `FString`）、[locales/zh-CN/fonts.json](locales/zh-CN/fonts.json) |
 | 运行环境要求 | Windows / Linux，Python 3.10+ 标准库（零第三方 Python 包依赖），Git |
 | 构建入口 | `tools/build_patch.py`（工作目录为仓库根目录） |
 | 安装与恢复入口 | `tools/install_patch.py`（`install` / `status` / `uninstall`） |
@@ -34,15 +34,18 @@ $Game = "C:\Program Files (x86)\Steam\steamapps\common\Northern journey"
 # 1. 构建纯自研 Game.locres 候选包（执行完整 6.96 GB 原包 G0 SHA-256 核验 + G1 目录核验 + G2 Pak/LocRes 回读校验）
 python -X utf8 tools/build_patch.py --game-dir $Game --locres-target game --out-dir dist/full-ftext-zh-CN-002
 
-# 2. 构建双挂载本地对照包（额外从原版 Pak 读取 Engine.locres 合并覆盖词条，仅限本机实机排查使用）
-python -X utf8 tools/build_patch.py --game-dir $Game --quick-pak --locres-target both --out-dir dist/full-ftext-zh-CN-002-dual
+# 2. 构建含蓝图 Kismet 交互/拾取提示的本地包（109 个重定位蓝图，~101.7 MB，仅限本机自建自用）
+python -X utf8 tools/build_patch.py --game-dir $Game --quick-pak --locres-target both --blueprint-catalog locales/zh-CN/blueprint_strings.json --out-dir dist/full-zh-CN-003-bp
+
+# 3. 构建含蓝图 + 5 张关卡 .umap 滑索路线的完整本地包（~258.2 MB，仅限本机自建自用）
+python -X utf8 tools/build_patch.py --game-dir $Game --quick-pak --locres-target both --blueprint-catalog locales/zh-CN/blueprint_strings.json --include-umap-strings --out-dir dist/full-zh-CN-003-all
 ```
 
-`full-ftext-zh-CN-002` 实测构建摘要（退出码 `0`）：
+实测构建摘要（退出码 `0`）：
 
-- 编译写入词条：`822` 条已译词条（另有 `134` 条 `keep_source` 原样保留项经源指纹校验后保持原值，合计 `956 / 956` 条）
-- 输出包体：`dist/full-ftext-zh-CN-002/Skog-WindowsNoEditor_P.pak`（`95,733,944` 字节，6 个条目，SHA-256 `94de8eab3cb8426d09e0911a98beb92f48dcf69c040c46af2c909c7222f41220`）
-- 清单与许可证：`dist/full-ftext-zh-CN-002/build_manifest.json`、`dist/full-ftext-zh-CN-002/OFL-1.1.txt`
+- `full-ftext-zh-CN-002`（纯自研 `Game.locres` + 4 套字体）：`822` 条已译词条（另有 `134` 条 `keep_source`，合计 `956 / 956` 条），输出 `95,733,944` 字节（6 个条目，双次构建 SHA-256 `94de8eab3cb8426d09e0911a98beb92f48dcf69c040c46af2c909c7222f41220`）
+- `full-zh-CN-003-bp`（含 `166` 条 Kismet `EX_StringConst` 蓝图重定位）：输出 `101,683,738` 字节（225 个条目，双次构建 SHA-256 `8764f07e18e5d90394c0635a9d47fc3d34bf0cae8fd3dc3f1ba29568116abfe3`）
+- `full-zh-CN-003-all`（额外含 `23` 条 `.umap` 滑索路线 `StrProperty`）：输出 `258,230,735` 字节（235 个条目，SHA-256 `3b66b9f520d646cca657342ac90ea630160010dfed78f0629df4a52c0143d72e`）
 
 如需从原版包重新提取或增量合并全部 956 条 `FText` 至本地工作目录：
 
@@ -76,5 +79,6 @@ python -X utf8 tools/check_doc_voice.py
 python -X utf8 tools/validate_catalog.py examples/catalog.json --release
 python -X utf8 tools/validate_catalog.py locales/zh-CN/poc_catalog.json --release
 python -X utf8 tools/validate_catalog.py locales/zh-CN/catalog.json --release
+python -X utf8 tools/kismet.py --validate locales/zh-CN/blueprint_strings.json
 python -X utf8 tools/inspect_game.py --self-test
 ```
