@@ -248,15 +248,20 @@ void MapSystem::PollEnemies() {
     if (enemies_path_.empty()) return;
     std::ifstream ifs(enemies_path_, std::ios::binary);
     if (!ifs.is_open()) {
-        live_enemies_.clear();
+        // Keep previous frame's enemies if file is momentarily locked by Lua writer
         return;
     }
 
     std::vector<LiveEnemy> parsed;
+    bool complete = false;
     std::string line;
     while (std::getline(ifs, line)) {
         if (!line.empty() && line.back() == '\r') line.pop_back();
         if (line.empty()) continue;
+        if (line == "END") {
+            complete = true;
+            break;
+        }
         auto parts = SplitPipe(line);
         if (parts.size() >= 4) {
             try {
@@ -270,7 +275,10 @@ void MapSystem::PollEnemies() {
             }
         }
     }
-    live_enemies_ = std::move(parsed);
+    // Only commit when EOF sentinel "END" was read; prevents flicker on truncated mid-write reads
+    if (complete) {
+        live_enemies_ = std::move(parsed);
+    }
 }
 
 void MapSystem::LoadPrefs() {

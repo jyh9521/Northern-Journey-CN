@@ -160,13 +160,10 @@ local function write_enemies_file()
         end
     end
 
+    lines[#lines + 1] = "END"
     local f = io.open(ENEMIES_PATH, "wb")
     if f then
-        if #lines > 0 then
-            f:write(table.concat(lines, "\n") .. "\n")
-        else
-            f:write("")
-        end
+        f:write(table.concat(lines, "\n") .. "\n")
         f:close()
     end
 end
