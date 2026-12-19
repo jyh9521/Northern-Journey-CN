@@ -44,12 +44,12 @@
 - **方法与观测**：读取 `Skog-WindowsNoEditor.pak` 末尾 189 字节 `FPakInfo` 结构并解析索引区。观测到 `Magic = 0x5A6F12E1`、`Version = 8`、`bEncryptedIndex = 0`、`EncryptionKeyGuid = 0`；目录中不存在 `.sig` 签名校验文件。解析全部 `20,783` 条 `FPakEntry` 记录后确认 `compressed_entries = 0`、`encrypted_entries = 0`，挂载点为 `../../../`，精确消耗索引区全部 `2,328,301` 字节。
 - **工程影响**：无需 AES 密钥或签名绕过补丁，无需修改 `Skog-Win64-Shipping.exe`；可直接向 `Skog/Content/Paks/` 投放带 `_P.pak` 后缀的高优先级补丁包覆盖目标文件，保留原版 6.96 GB 主包体只读不变。
 
-### FND-002：原版未打包 `Game.locres`，但已启用 `Game` 本地化挂载路径与 `LocRes v2`
+### FND-002：原版未打包 `Game.locres`，但已配置 `Game` 本地化路径并原生支持 `LocRes v1/v2`
 
 - **置信度**：`verified`
 - **测试构建**：Steam `buildid 11481592`
-- **方法与观测**：检查包内全部 `.locres` 与 `.ini` 文件。包内仅存在 `Engine`、`OnlineSubsystem`、`OnlineSubsystemUtils` 三个 `en` 目录下的 `.locres`，不存在 `Skog/Content/Localization/Game/`。同时，`Engine/Config/BaseGame.ini` 第 1-2 行明确配置了 `[Internationalization]` 下的 `+LocalizationPaths=%GAMEDIR%Content/Localization/Game` 以及 `DefaultCulture=en`、`InternationalizationPreset=English`；`Engine/Content/Localization/Engine/en/Engine.locres` 头部 16 字节魔数后的版本字节为 `0x02`（`ELocResVersion::Compact`）。
-- **工程影响**：由于打包预设为 `English`（仅包含 `en` 文化数据），直接将译文编译为 `Skog/Content/Localization/Game/en/Game.locres`（配合 `Game.locmeta`）放入 `_P.pak`，即可在不改动玩家系统启动参数或切换引擎 Culture 的前提下，让 `FTextLocalizationManager` 在默认 `en` 文化下直接命中全部 956 条带 GUID 键的 `FText`。该装载路径需在 PoC 阶段通过实机画面最终确认；若 `Game` 路径未触发自动扫描，备选方案为将条目合并至 `_P.pak` 内的 `Engine/Content/Localization/Engine/en/Engine.locres`。
+- **方法与观测**：检查包内全部 `.locres` 与 `.ini` 文件。包内仅存在 `Engine`（版本 `2`，`ELocResVersion::Optimized_CRC32`，`7,062` 条词条、`730` 个命名空间）、`OnlineSubsystem`（版本 `1`，`ELocResVersion::Compact`，`24` 条词条）与 `OnlineSubsystemUtils` 三个 `en` 目录下的 `.locres`，不存在 `Skog/Content/Localization/Game/`。使用 `FCrc::StrCrc32<TCHAR>`（按每 UTF-16 代码单元 4 字节步进计算 IEEE 802.3 CRC32）对 `Engine.locres` 全部 `730` 个命名空间哈希与全部 `7,062` 个键哈希逐一核对，命中率均为 `100%`（`730/730` 与 `7062/7062`）。同时，`Engine/Config/BaseGame.ini` 明确配置了 `+LocalizationPaths=%GAMEDIR%Content/Localization/Game` 与 `DefaultCulture=en`，且主程序 `Skog-Win64-Shipping.exe` 内置 `_P.pak` 补丁挂载后缀识别。
+- **工程影响**：`tools/locres.py` 与 `tools/build_patch.py` 已按实测 `LocRes v2` 规格生成 `Skog-WindowsNoEditor_P.pak`，并提供纯自研 `Game.locres`（`--locres-target game`）与本地合并 `Engine.locres`（`--locres-target both`）两种构建模式供 G3 实机对照确认。
 
 ### FND-003：游戏文本呈 `FText` 与蓝图 `FString` 双轨并存
 
@@ -69,15 +69,15 @@
 
 - **置信度**：`verified`
 - **测试构建**：Steam `buildid 11481592`
-- **方法与观测**：解析 `Skog/Content/FirstPersonBP/Blueprints/` 下的 `01_biologic_Font1`、`ArchitectsDaughter-Regular_Font`、`EagleLake-Regular_Font`、`Milonga-Regular_Font` 四个 `UFont` 资产及其关联 `UFontFace` 与 `.ufont`。四个 `.ufont` 头部均为 `00 01 00 00` 标准 TrueType 字体，文件体积在 `15,944` 至 `207,368` 字节之间（仅含拉丁字符集），且 `UFont` 均标记为 `EFontCacheType::Runtime`，不含离线烘焙字形图集。
-- **工程影响**：由于四个 `.ufont` 本身不含中文字符，且各自的 `CompositeFont` 仅定义了 `DefaultTypeface` 而未配置中文字体回退槽位，直接在补丁包中用合并了原版西文字形与开源中文字形的 `.ttf`（重命名为同名 `.ufont`）替换这 4 个文件，即可在不改动任何 `UFont` / `WidgetBlueprint` 资产引用的情况下获得清晰的原生态矢量中文渲染。需在实机测量行高与文本框裁剪边界。
+- **方法与观测**：解析 `Skog/Content/FirstPersonBP/Blueprints/` 下的 `01_biologic_Font1`、`ArchitectsDaughter-Regular_Font`、`EagleLake-Regular_Font`、`Milonga-Regular_Font` 四个 `UFont` 资产及其关联 `UFontFace` 与 `.ufont`。四个 `.ufont` 头部均为 `00 01 00 00` 标准 TrueType 字体，文件体积在 `15,944` 至 `207,368` 字节之间（仅含拉丁字符集），且 `UFont` 均标记为 `EFontCacheType::Runtime`。进一步检索 `Skog-Win64-Shipping.exe` 静态链接的 FreeType 模块表，确认同时编译启用了 `truetype`、`cff`、`sfnt`、`psaux` 与 `pshinter` 驱动。
+- **工程影响**：运行时字体槽位既支持 TrueType（`.ttf`）也支持 OpenType CFF（`.otf`）。`poc-zh-CN-001` 已将技术计数/地图字体 `01_biologic.ufont` 映射为 `SourceHanSansSC-Regular.otf`，将对话、菜单与手写日志三套字体映射为 `LXGWWenKaiMonoGBScreen.ttf`，待实机核验行距与边距。
 
-### FND-006：Kismet 字节码字符串转写为中文时需同步修正内存虚拟偏移
+### FND-006：Kismet 字节码字符串转写为中文时需同步修正函数内与跨函数虚拟偏移
 
-- **置信度**：`high_confidence_deduction`（基于 UE 4.22 `FKismetCompiler` / `UFunction::Serialize` 规范，待 PoC 实机确认）
+- **置信度**：`verified`（已通过 `Messenger_JumpRun.uexp`、`Slynge_Pickup.uexp` 与 `NPC_HUD.uexp` 的 `UFunction` 原始字节反汇编证实）
 - **测试构建**：Steam `buildid 11481592`
-- **方法与观测**：在 UE 4.22 的 `UFunction` 序列化块中，`EX_StringConst`（`0x1F`）仅支持单字节字符，在磁盘与反序列化后的 VM 字节码缓冲区中均占用 `1 + N + 1` 字节；而包含中文的字符串必须改用 `EX_UnicodeStringConst`（`0x20`），在磁盘与 VM 缓冲区中均占用 `1 + 2*(M + 1)` 字节。长度变化不仅改变 `UFunction` 头部的 `ScriptBytecodeSize` 与 `ScriptStorageSize`，还会移动同一函数内后续指令的 VM 虚拟偏移，影响 `EX_Jump`（`0x06`）、`EX_JumpIfNot`（`0x07`）、`EX_PushExecutionFlow`（`0x49`）以及构件事件绑定中的 `CodeOffset`。
-- **工程影响**：蓝图字节码回写器必须完整实现 UE 4.22 Kismet 指令流线性反汇编器以精确重定位函数内所有跳转目标偏移；或者对于经由 `Conv_StringToText` 的节点，评估是否可在保持指令流拓扑安全的前提下就地替换为短键并通过 `.locres` 承载（注：`Conv_StringToText` 创建的是 `CultureInvariant` / `AsCultureInvariant` 或无键 `FTextHistory_Base`，不查 `.locres`，因此标准方案仍是实现完整 Kismet 字节码偏移重定位器，并通过无编辑往返测试与跳转表校验加以锁定）。
+- **方法与观测**：解构 `UFunction` 导出块确认：头部依次存储属性区、`SuperStruct`（`s32`）、`Children` 数组（`s32 Count` + `Count * 4` 字节）、64 位内存字节码长度 `ScriptBytecodeSize`（`s32`）与磁盘序列化长度 `ScriptStorageSize`（`s32`）。不仅同一函数内的 `EX_Jump`（`0x06`）、`EX_JumpIfNot`（`0x07`）、`EX_PushExecutionFlow`（`0x49`）使用 VM 内存偏移，而且同一蓝图类中的事件桩函数（如 `ReceiveBeginPlay`、`ReceiveTick`、`BndEvt__*`）在调用 `ExecuteUbergraph_*` 时传入的 `EntryPoint`（`EX_IntConst` `0x1D`），以及延时节点 `FLatentActionInfo` 结构体中的 `Linkage` 整数字段，同样直接硬编码了目标指令在 `ExecuteUbergraph_*` 内的 VM 内存偏移。
+- **工程影响**：后续蓝图字节码回写器在将 `EX_StringConst`（`0x1F`）重编码为 `EX_UnicodeStringConst`（`0x20`）时，必须以整个蓝图包为单位构建 `ExecuteUbergraph_*` 的指令边界偏移映射表，同步修正函数内部跳转、兄弟桩函数调用入口 `EntryPoint` 以及 `FLatentActionInfo.Linkage`。
 
 ## 4. 待解问题与下一步验证项
 

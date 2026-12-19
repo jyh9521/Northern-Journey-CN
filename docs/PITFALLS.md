@@ -25,3 +25,14 @@
 - **现象**：包内存在 `Skog/Content/FirstPersonBP/Maps/FirstPersonExampleMap.umap`（`.umap` 1.65 MB + `.uexp` 36.8 MB）。
 - **核实结果**：开发者直接基于 UE4 第一人称模板地图改建了正式流程关卡（`JournalHUD` 字节码中存在对 `'FirstPersonExampleMap'` 的显式关卡名判断，且图内包含 `one-way line out of snake pit` 等正式滑索实例属性）。与之相反，`Skog/Content/StarterContent/Maps/StarterMap.umap` 才是未使用的引擎材质展示图。
 - **防范措施**：提取地图实例属性（如 `E_to_ride_`）时必须包含 `FirstPersonExampleMap.umap`，仅将 `StarterContent/Maps/*` 列入排除列表。
+
+## PIT-005：事件桩函数的 `EntryPoint` 与延时节点的 `Linkage` 跨函数引用了 `ExecuteUbergraph` 内存偏移
+
+- **现象**：反汇编 `Messenger_JumpRun.uexp` 与 `Slynge_Pickup.uexp` 时发现，同一蓝图中的 `ReceiveBeginPlay`、`ReceiveTick` 与 `BndEvt__*` 函数体并非独立实现逻辑，而是通过 `EX_IntConst`（`0x1D`）传入一个整数偏移调用 `ExecuteUbergraph_*`；同时函数内的延时节点也在 `FLatentActionInfo.Linkage` 中存储恢复执行的 VM 偏移。
+- **风险**：如果字节码重定位器只扫描 `ExecuteUbergraph_*` 内部的 `EX_Jump` / `EX_JumpIfNot` / `EX_PushExecutionFlow`，而忽略了外部事件桩函数传入的 `EntryPoint` 常量以及 `FLatentActionInfo.Linkage`，一旦修改了位于这些入口之前的 `EX_StringConst` 长度，进入地图或触发碰撞器时就会跳向错位的字节码地址。
+- **防范措施**：字节码重定位必须以整个蓝图包为单位，先建立 `ExecuteUbergraph_*` 旧 VM 偏移到新 VM 偏移的完整指令边界映射表，再统一更新内部跳转指令、同包所有事件桩函数的 `EntryPoint` 实参以及延时结构体的 `Linkage` 字段。
+
+## PIT-006：UE4 `FArchive` 序列化非 ASCII `FString` 必须使用负长度 UTF-16LE
+
+- **现象**：在 `.locres` 或 `.uexp` 中，若将 UTF-8 编码的中文字符串直接按正长度 `s32` 写入 `FString`，UE4 `FArchive` 会按单字节 Latin-1（`ANSICHAR`）逐字节扩展为宽字符，导致游戏内全部显示为西欧符号乱码。
+- **防范措施**：`tools/locres.py` 中的 `pack_fstring` 对任何非纯 ASCII 字符串统一采用 `UTF-16LE`（附加 `0x0000` 结尾）并将长度字段写为负的代码单元数 `-code_units`。

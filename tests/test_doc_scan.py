@@ -17,7 +17,7 @@ import check_doc_voice
 class DocumentScanTests(unittest.TestCase):
     def test_case_insensitive_markdown_and_root_exclusions(self):
         with tempfile.TemporaryDirectory() as folder:
-            root = Path(folder)
+            root = Path(folder).resolve()
             (root / 'README.MD').write_text('# Notes', encoding='utf-8')
             (root / 'Guide.Md').write_text('# Guide', encoding='utf-8')
             (root / 'BUILD').mkdir()
@@ -27,7 +27,7 @@ class DocumentScanTests(unittest.TestCase):
 
     def test_excluded_directories_are_not_traversed(self):
         with tempfile.TemporaryDirectory() as folder:
-            root = Path(folder)
+            root = Path(folder).resolve()
             (root / 'README.md').write_text('# Notes', encoding='utf-8')
             for name in ['build', 'dist', 'original', '.git']:
                 (root / name).mkdir()
@@ -46,7 +46,7 @@ class DocumentScanTests(unittest.TestCase):
 
     def test_ordinary_folders_and_nested_same_names_are_not_excluded(self):
         with tempfile.TemporaryDirectory() as folder:
-            root = Path(folder)
+            root = Path(folder).resolve()
             for name in ['vendor-notes', 'docs/build']:
                 target = root / name
                 target.mkdir(parents=True)
@@ -56,7 +56,7 @@ class DocumentScanTests(unittest.TestCase):
 
     def test_unreadable_document_directory_is_not_silently_skipped(self):
         with tempfile.TemporaryDirectory() as folder:
-            root = Path(folder)
+            root = Path(folder).resolve()
             (root / 'README.md').write_text('# Notes', encoding='utf-8')
             (root / 'docs').mkdir()
             scandir = os.scandir
@@ -72,7 +72,7 @@ class DocumentScanTests(unittest.TestCase):
 
     def test_voice_cli_fails_closed_on_directory_read_errors(self):
         with tempfile.TemporaryDirectory() as folder:
-            root = Path(folder)
+            root = Path(folder).resolve()
             (root / 'README.md').write_text('# Notes', encoding='utf-8')
             (root / 'docs').mkdir()
             scandir = os.scandir

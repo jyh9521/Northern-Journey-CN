@@ -15,4 +15,8 @@
 
 1. **禁止入库的专有内容**：原版 `Skog-WindowsNoEditor.pak`、`Skog.exe`、`Skog-Win64-Shipping.exe`、解包出的完整 `.uasset`/`.uexp`/`.ubulk`/`.umap`/`.ufont`、原版音频以及未获授权的商业字体一律禁止提交至 Git 仓库或上传至公共构建产物。
 2. **混合翻译文件说明**：当翻译目录同时包含用于定位校验的英文原文片段与项目原创中文译文时，CC BY-SA 4.0 仅覆盖项目原创译文部分，不赋予任何人对原版游戏文本或资产的额外权利。
-3. **当前第三方打包组件清单**：当前侦察阶段仓库内**未打包**任何外部字体文件、第三方二进制工具或运行时动态库。后续选定开源中文字体并构建 `_P.pak` 补丁包时，必须在此处登记每款字体的准确名称、版本、来源地址、SHA-256、许可证标识符及随附版权声明路径。
+3. **第三方开源字体清单与分发区分**：
+   - **Source Han Sans SC Regular 2.005**（`SourceHanSansSC-Regular.otf`，SHA-256 `f1d8611151880c6c336aabeac4640ef434fa13cbfbf1ffe82d0a71b2a5637256`，Adobe 出品，遵循 SIL Open Font License 1.1）
+   - **LXGW WenKai Mono GB Screen**（`LXGWWenKaiMonoGBScreen.ttf`，SHA-256 `2cda8fb9db28d5b3f8928e464e4a7be9d137fab6e93acd04441b0358ce0c3b26`，LXGW / The Klee Project Authors 出品，遵循 SIL Open Font License 1.1）
+   - 构建器在生成候选包时自动随包写入完整版权与许可证文件 [assets/OFL-1.1.txt](assets/OFL-1.1.txt)，且不修改原始字体内部表结构或保留字体名称。
+   - **公开分发红线**：仅 `--locres-target game` 构建产物（如 `poc-zh-CN-001`，`contains_donor_engine_locres: false`）不含任何原版游戏包提取字节，满足独立补丁分发条件；`--locres-target both` / `engine` 产物因合并了本地原版 `Engine.locres` 条目，在 `build_manifest.json` 中显式标记 `redistributable_publicly: false`，仅供本机离线/实机排查使用，严禁公开上传分发。

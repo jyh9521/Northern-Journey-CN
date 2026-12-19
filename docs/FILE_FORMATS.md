@@ -35,7 +35,7 @@
 | 7 | 1 | `u8` | `Flags` | 加密与删除标志位（原版恒为 `0x00`） |
 | 8 | 4 | `u32` | `CompressionBlockSize` | 无压缩条目中恒为 `0` |
 
-无压缩条目在数据区的布局为：`50` 字节局部 `FPakEntry` 头 + `UncompressedSize` 字节原始资产内容。补丁包命名为 `Skog-WindowsNoEditor_99_zhCN_P.pak` 时，末尾 `_P` 后缀触发 UE4 `FPakPlatformFile` 的补丁优先级加成，在相同虚拟挂载路径下覆盖原版同名资产。
+无压缩条目在数据区的布局为：`50` 字节局部 `FPakEntry` 头 + `UncompressedSize` 字节原始资产内容。补丁包采用标准命名 `Skog-WindowsNoEditor_P.pak` 时，前缀匹配主包项目平台名且末尾 `_P.pak` 触发 `FPakPlatformFile::GetPakOrderFromPakFilePath` 的补丁优先级加成，在相同虚拟挂载路径下覆盖原版同名资产。
 
 ## 2. UE 4.22 本地化元数据与资源表（`.locmeta` / `.locres`）
 
@@ -48,15 +48,17 @@
 - `0x11`：`FString NativeCulture`（`"en"`）
 - 后续：`FString NativeLocRes`（例如 `"en/Game.locres"`）
 
-### 2.2 `LocRes`（版本 2，`ELocResVersion::Compact`）
+### 2.2 `LocRes`（版本 1 `Compact` 与版本 2 `Optimized_CRC32`）
+
+原版包内同时存在版本 `1`（`OnlineSubsystem.locres`）与版本 `2`（`Engine.locres`）；`tools/locres.py` 统一编译输出版本 `2`（`ELocResVersion::Optimized_CRC32`）：
 
 - `0x00..0x0F`：16 字节魔数 `0E 14 74 75 67 4A 03 FC 4A 15 90 9D C3 37 7F 1B`
 - `0x10`：`u8 Version = 2`
 - `0x11..0x18`：`s64 LocalizedStringArrayOffset`（去重译文字符串池的文件偏移）
-- `0x19..0x1C`：`u32 EntriesCount`（总词条计数）
-- `0x1D..`：`u32 NamespaceCount`，每个命名空间含 `FTextKey Namespace`（`u32 StrHash` + `FString Str`）、`u32 KeyCount`，随后每个键含 `FTextKey Key`（`u32 StrHash` + `FString Str`）、`u32 SourceStringHash`（`FLocKey::ProduceHash` / `FTextLocalizationResource::HashString` 算法计算的源文本 CRC32 哈希）以及 `s32 LocalizedStringIndex`（指向尾部字符串池的索引）。
-- 尾部字符串池：`u32 StringCount`，每项在 v2 `Compact` 下为 `FString DisplayString` + `s32 RefCount`。
-- **关键校验点**：`SourceStringHash` 必须与资产中对应 `FText` 的 `SourceString` 精确一致，否则引擎会判定译文过期并直接回退显示英文原文。
+- `0x19..0x1C`：`u32 EntriesCount`（总词条计数；仅 `Version >= 2` 存在）
+- `0x1D..`：`u32 NamespaceCount`，每个命名空间含 `FTextKey Namespace`（`Version >= 2` 时为 `u32 StrHash` + `FString Str`，`Version == 1` 时仅 `FString Str`）、`u32 KeyCount`，随后每个键含 `FTextKey Key`、`u32 SourceStringHash` 以及 `s32 LocalizedStringIndex`。
+- 尾部字符串池：`u32 StringCount`，每项在 `Version == 2` 下为 `FString DisplayString`（非 ASCII 字符串必须采用负长度 UTF-16LE 编码）+ `s32 RefCount`（`Version == 1` 无 `RefCount`）。
+- **哈希算法实测验证**：`StrHash` 与 `SourceStringHash` 均使用 `FCrc::StrCrc32<TCHAR>`（空串返回 `0`；非空串将每个 UTF-16LE 代码单元扩展为 4 字节小端无符号整数喂入标准 `0xEDB88320` CRC32）。该实现已在原版 `Engine.locres` 的全部 `730` 个命名空间与 `7,062` 个键上完成 100% 匹配验证。
 
 ## 3. Cooked 无版本化资产包（`.uasset` / `.uexp` / `.umap`）
 

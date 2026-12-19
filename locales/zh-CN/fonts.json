@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "locale": "zh-CN",
+  "license_notice": "assets/OFL-1.1.txt",
+  "fonts": {
+    "source_han_sans": {
+      "family": "Source Han Sans SC",
+      "style": "Regular",
+      "version": "2.005",
+      "filename": "SourceHanSansSC-Regular.otf",
+      "size": 16529832,
+      "sha256": "f1d8611151880c6c336aabeac4640ef434fa13cbfbf1ffe82d0a71b2a5637256",
+      "license": "SIL-OFL-1.1",
+      "upstream_url": "https://raw.githubusercontent.com/adobe-fonts/source-han-sans/6c709ca72d3d7c46ab42ebecc1a26e7d69595a37/OTF/SimplifiedChinese/SourceHanSansSC-Regular.otf",
+      "copyright": "Copyright 2014-2025 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'."
+    },
+    "lxgw_wenkai_screen": {
+      "family": "LXGW WenKai Mono GB Screen",
+      "style": "Regular",
+      "filename": "LXGWWenKaiMonoGBScreen.ttf",
+      "size": 26375494,
+      "sha256": "2cda8fb9db28d5b3f8928e464e4a7be9d137fab6e93acd04441b0358ce0c3b26",
+      "license": "SIL-OFL-1.1",
+      "upstream_url": "https://github.com/lxgw/LxgwWenKai-Screen",
+      "copyright": "Copyright 2021-2026 LXGW (https://github.com/lxgw/LxgwWenKai-Screen); Copyright 2020 The Klee Project Authors."
+    }
+  },
+  "ufont_targets": [
+    {
+      "pak_path": "Skog/Content/FirstPersonBP/Blueprints/01_biologic.ufont",
+      "font_key": "source_han_sans",
+      "role": "HUD 帧率计数、世界地图地名与主菜单版本号"
+    },
+    {
+      "pak_path": "Skog/Content/FirstPersonBP/Blueprints/ArchitectsDaughter-Regular.ufont",
+      "font_key": "lxgw_wenkai_screen",
+      "role": "日志手写笔记与任务说明（JournalHUD）"
+    },
+    {
+      "pak_path": "Skog/Content/FirstPersonBP/Blueprints/EagleLake-Regular.ufont",
+      "font_key": "lxgw_wenkai_screen",
+      "role": "主菜单、暂停与设置面板、NPC 对话、武器栏与传送界面主字体"
+    },
+    {
+      "pak_path": "Skog/Content/FirstPersonBP/Blueprints/Milonga-Regular.ufont",
+      "font_key": "lxgw_wenkai_screen",
+      "role": "设置界面、HUD 与武器栏装饰副标题字体"
+    }
+  ]
+}

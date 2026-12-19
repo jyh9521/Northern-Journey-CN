@@ -1,46 +1,79 @@
 # 构建与验证流程
 
-本文档管理《Northern Journey》本地化工程的输入准备、离线校验与构建规程。当前仓库处于侦察与工具链初始化阶段，仅提供只读输入核验、包体盘点与数据/文档检查命令；补丁包打包脚本将在最小概念验证（PoC）完成后接入。
+本文档记录《Northern Journey》本地化补丁的依赖准备、确定性构建、事务型安装还原及离线验证规程。
 
-## 1. 工程配置记录
+## 1. 工程配置与固定输入
 
 | 项目 | 当前值 |
 |---|---|
 | 目标游戏与构建 | 《Northern Journey》Windows x64 Steam 版（AppID `1639790`，`buildid 11481592`） |
 | 支持的输入清单 | [manifest/inputs.json](manifest/inputs.json) |
-| 目标语言层 | `zh-CN`（语言规则独立存放在 `locales/zh-CN/`） |
-| 运行环境要求 | Windows / Linux，Python 3.10+（无第三方 Python 依赖包），Git |
-| 侦察与输入校验入口 | `tools/inspect_game.py`（工作目录为仓库根目录） |
-| 计划补丁输出形态 | `dist/Skog-WindowsNoEditor_99_zhCN_P.pak`（尚未实现） |
-| 可复现性目标 | 固定输入清单与确定性条目排序下的字节级可复现输出（待 G2 工具链阶段建档） |
+| 语言目录与字体配置 | [locales/zh-CN/poc_catalog.json](locales/zh-CN/poc_catalog.json)、[locales/zh-CN/fonts.json](locales/zh-CN/fonts.json) |
+| 运行环境要求 | Windows / Linux，Python 3.10+ 标准库（零第三方 Python 包依赖），Git |
+| 构建入口 | `tools/build_patch.py`（工作目录为仓库根目录） |
+| 安装与恢复入口 | `tools/install_patch.py`（`install` / `status` / `uninstall`） |
+| 补丁归档文件名 | `Skog-WindowsNoEditor_P.pak`（投放至 `Skog/Content/Paks/`） |
+| 可复现性实测结果 | 独立双次构建输出 SHA-256 逐字节完全一致（`374e13996798cf515412259d075c082022d30ad21585852088ba91bfd0d5013c`） |
 
-## 2. 无需游戏文件的公共离线检查
+## 2. 准备开源字体依赖
 
-在仓库根目录执行（PowerShell、cmd.exe 或 POSIX shell 均可）：
+大体积字体二进制文件不纳入 Git 跟踪，统一放置于本地忽略目录 `build/dependencies/`，由 `tools/build_patch.py` 按 [locales/zh-CN/fonts.json](locales/zh-CN/fonts.json) 中的精确字节长度与 SHA-256 强校验后打包，并自动向输出目录附带 [assets/OFL-1.1.txt](assets/OFL-1.1.txt)：
+
+| 本地路径 | 字节长度 | SHA-256 | 许可证 |
+|---|---:|---|---|
+| `build/dependencies/SourceHanSansSC-Regular.otf` | 16,529,832 | `f1d8611151880c6c336aabeac4640ef434fa13cbfbf1ffe82d0a71b2a5637256` | SIL OFL 1.1 |
+| `build/dependencies/LXGWWenKaiMonoGBScreen.ttf` | 26,375,494 | `2cda8fb9db28d5b3f8928e464e4a7be9d137fab6e93acd04441b0358ce0c3b26` | SIL OFL 1.1 |
+
+## 3. 构建与回读校验（G0 / G1 / G2）
+
+在仓库根目录执行（`$Game` 指向干净的原版 Steam 游戏目录，构建过程对其全程只读）：
+
+```powershell
+$Game = "C:\Program Files (x86)\Steam\steamapps\common\Northern journey"
+
+# 1. 构建纯自研 Game.locres 候选包（执行完整 6.96 GB 原包 G0 SHA-256 核验 + G1 目录核验 + G2 Pak/LocRes 回读校验）
+python -X utf8 tools/build_patch.py --game-dir $Game --locres-target game --out-dir dist/poc-zh-CN-001
+
+# 2. 构建双挂载本地对照包（额外从原版 Pak 读取 Engine.locres 合并覆盖词条，仅限本机实机排查使用）
+python -X utf8 tools/build_patch.py --game-dir $Game --quick-pak --locres-target both --out-dir dist/poc-zh-CN-001-dual
+```
+
+`poc-zh-CN-001` 实测构建摘要（退出码 `0`）：
+
+- 编译写入词条：`427` 条已译词条（另有 `74` 条 `keep_source` 原样保留项经源指纹校验后保持原值，合计 `501` 条）
+- 输出包体：`dist/poc-zh-CN-001/Skog-WindowsNoEditor_P.pak`（`95,694,055` 字节，6 个条目，SHA-256 `374e13996798cf515412259d075c082022d30ad21585852088ba91bfd0d5013c`）
+- 清单与许可证：`dist/poc-zh-CN-001/build_manifest.json`、`dist/poc-zh-CN-001/OFL-1.1.txt`
+
+如需从原版包重新提取或增量合并全部 956 条 `FText` 至本地工作目录：
+
+```powershell
+python -X utf8 tools/extract_ftext.py --game-dir $Game --quick-pak --merge locales/zh-CN/poc_catalog.json --out work/merged_all_ftext.json
+```
+
+## 4. 事务型安装、升级与卸载恢复
+
+`tools/install_patch.py` 在写入前校验 G0 原版基线、检测游戏进程锁与未知第三方 `_P.pak` 冲突，采用临时文件预写校验后原子替换，并在 `Skog/Content/Paks/northern-journey-cn.install.json` 记录安装账本：
+
+```powershell
+# 安装或升级指定候选包
+python -X utf8 tools/install_patch.py install --game-dir $Game --patch-dir dist/poc-zh-CN-001
+
+# 查看当前安装状态与哈希校验结果
+python -X utf8 tools/install_patch.py status --game-dir $Game
+
+# 安全卸载（核对账本哈希一致后仅移除补丁与账本，并重验原版 G0 基线）
+python -X utf8 tools/install_patch.py uninstall --game-dir $Game
+```
+
+## 5. 无需游戏文件的公共回归检查
+
+以下命令在本地与 `.github/workflows/offline.yml` 中完全一致，均应以退出码 `0` 通过：
 
 ```powershell
 python -X utf8 -m unittest discover -s tests -v
 python -X utf8 tools/check_docs.py
 python -X utf8 tools/check_doc_voice.py
 python -X utf8 tools/validate_catalog.py examples/catalog.json --release
+python -X utf8 tools/validate_catalog.py locales/zh-CN/poc_catalog.json --release
 python -X utf8 tools/inspect_game.py --self-test
 ```
-
-这组命令同时在 `.github/workflows/offline.yml` 中作为每次推送与合并请求的回归门禁执行，不依赖任何专有游戏文件。
-
-## 3. 本机原版游戏 G0 核验与盘点
-
-在不修改游戏目录任何字节的前提下，核对本机 Steam 游戏目录与 [manifest/inputs.json](manifest/inputs.json) 是否完全一致：
-
-```powershell
-# 完整 G0 校验（含 6.96 GB 主 Pak 全量 SHA-256 计算）
-python -X utf8 tools/inspect_game.py verify-inputs --game-dir "C:\Program Files (x86)\Steam\steamapps\common\Northern journey"
-
-# 快速索引校验（校验可执行文件全量 SHA-256 + Pak v8 尾部与 2.3 MB 索引区 SHA-256，不替代正式构建前的完整 G0 校验）
-python -X utf8 tools/inspect_game.py verify-inputs --game-dir "C:\Program Files (x86)\Steam\steamapps\common\Northern journey" --quick-pak
-
-# 扫描全部 9,292 个 Skog 资产包并输出统计摘要至忽略目录 work/
-python -X utf8 tools/inspect_game.py inventory --game-dir "C:\Program Files (x86)\Steam\steamapps\common\Northern journey" --json-out work/recon_summary.json
-```
-
-路径包含空格或非 ASCII 字符时请保留双引号。本地提取临时文件、测试构建产物与诊断摘要一律写入 `.gitignore` 已忽略的 `work/`、`build/` 或 `dist/` 目录，提交前必须核对 `git status` 文件列表。

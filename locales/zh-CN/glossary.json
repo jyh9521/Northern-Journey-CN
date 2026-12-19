@@ -1,0 +1,180 @@
+{
+  "schema_version": 1,
+  "locale": "zh-CN",
+  "terms": [
+    {
+      "source": "Northern Journey",
+      "preferred": "北方之旅",
+      "category": "title",
+      "notes": "游戏译名；窗口标题或保留英文标识处按语境决定"
+    },
+    {
+      "source": "Feda fjord",
+      "preferred": "费达峡湾",
+      "category": "location",
+      "notes": "挪威阿格德尔郡真实峡湾地名音译"
+    },
+    {
+      "source": "Deadwell",
+      "preferred": "死水井",
+      "category": "location",
+      "notes": "起始区域地名与曲柄标记名"
+    },
+    {
+      "source": "Forest Path",
+      "preferred": "林间小径",
+      "category": "location",
+      "notes": "地图 Mappet 与大门名称统一（Forest path / The Forest Path Gate -> 林间小径大门）"
+    },
+    {
+      "source": "Ravenfen",
+      "preferred": "渡鸦沼泽",
+      "category": "location",
+      "notes": "坟冢区域"
+    },
+    {
+      "source": "Greenslit",
+      "preferred": "绿隙谷",
+      "category": "location",
+      "notes": "峡谷关卡名"
+    },
+    {
+      "source": "Greendale",
+      "preferred": "绿谷",
+      "category": "location",
+      "notes": "大地图显示名"
+    },
+    {
+      "source": "Riverhill",
+      "preferred": "河丘",
+      "category": "location",
+      "notes": "大地图显示名"
+    },
+    {
+      "source": "Nokkpond",
+      "preferred": "水妖池塘",
+      "category": "location",
+      "notes": "源自北欧民间传说水妖 Nøkk"
+    },
+    {
+      "source": "Trilobite Tomb",
+      "preferred": "三叶虫墓穴",
+      "category": "location",
+      "notes": "水下洞穴墓葬区"
+    },
+    {
+      "source": "Fallcrush",
+      "preferred": "坠碎崖",
+      "category": "location",
+      "notes": "瀑布深谷区"
+    },
+    {
+      "source": "Sourwood",
+      "preferred": "酸木林",
+      "category": "location",
+      "notes": "女巫所在森林"
+    },
+    {
+      "source": "Darkthroat",
+      "preferred": "暗喉洞",
+      "category": "location",
+      "notes": "地下洞窟关卡"
+    },
+    {
+      "source": "Marebog",
+      "preferred": "梦魇沼泽",
+      "category": "location",
+      "notes": "源自北欧梦魇妖灵 Mare"
+    },
+    {
+      "source": "The Granite Gash",
+      "preferred": "花岗裂谷",
+      "category": "location",
+      "notes": "高山峡谷关卡"
+    },
+    {
+      "source": "Haunted Glacier",
+      "preferred": "闹鬼冰川",
+      "category": "location",
+      "notes": "雪山冰川关卡"
+    },
+    {
+      "source": "Flute player / The Flute Player",
+      "preferred": "吹笛人",
+      "category": "character",
+      "notes": "贯穿全流程的核心神秘向导"
+    },
+    {
+      "source": "Village Idiot",
+      "preferred": "村里的傻子",
+      "category": "character",
+      "notes": "偷走维度裂隙器并豢养宠虫的角色"
+    },
+    {
+      "source": "Petworm",
+      "preferred": "宠虫",
+      "category": "creature",
+      "notes": "傻子从红色圆门带回的蠕虫"
+    },
+    {
+      "source": "Inventor / The Inventor",
+      "preferred": "发明家",
+      "category": "character",
+      "notes": "赠予主角投石索并协助修理潜水钟的工匠"
+    },
+    {
+      "source": "Sheriff",
+      "preferred": "治安官",
+      "category": "character",
+      "notes": "挪威语原资产名 lensmann"
+    },
+    {
+      "source": "Timewaster Seer",
+      "preferred": "瞎耽误工夫的先知",
+      "category": "character",
+      "notes": "起始村落预言后续关卡死法的占卜师"
+    },
+    {
+      "source": "Doppelganger",
+      "preferred": "二重身",
+      "category": "character",
+      "notes": "伪装成牧师的怪物，只能用雷霆法杖击伤"
+    },
+    {
+      "source": "Dimensional Violator",
+      "preferred": "维度裂隙器",
+      "category": "item",
+      "notes": "也可在早期对话中称作 Gate Device（传送门装置）"
+    },
+    {
+      "source": "Celtic Sling / stone sling",
+      "preferred": "凯尔特投石索 / 投石索",
+      "category": "weapon",
+      "notes": "首把远程武器"
+    },
+    {
+      "source": "Bear Crossbow",
+      "preferred": "猎熊巨弩",
+      "category": "weapon",
+      "notes": "高伤害重弩"
+    },
+    {
+      "source": "Repeating Crossbow",
+      "preferred": "连发弩",
+      "category": "weapon",
+      "notes": "支持单发与全自动连射的弩"
+    },
+    {
+      "source": "Invertebrates Crossbow",
+      "preferred": "虫群速射弩",
+      "category": "weapon",
+      "notes": "高射速低威力压制弩"
+    },
+    {
+      "source": "Thunderstaff",
+      "preferred": "雷霆法杖",
+      "category": "weapon",
+      "notes": "召唤闪电攻击二重身的法杖"
+    }
+  ]
+}
