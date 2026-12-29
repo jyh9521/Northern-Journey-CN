@@ -79,8 +79,10 @@
 - **方法与观测**：解构 `UFunction` 导出块确认：头部依次存储属性区、`SuperStruct`（`s32`）、`Children` 数组（`s32 Count` + `Count * 4` 字节）、64 位内存字节码长度 `ScriptBytecodeSize`（`s32`）与磁盘序列化长度 `ScriptStorageSize`（`s32`）。不仅同一函数内的 `EX_Jump`（`0x06`）、`EX_JumpIfNot`（`0x07`）、`EX_PushExecutionFlow`（`0x49`）使用 VM 内存偏移，而且同一蓝图类中的事件桩函数（如 `ReceiveBeginPlay`、`ReceiveTick`、`BndEvt__*`）在调用 `ExecuteUbergraph_*` 时传入的 `EntryPoint`（`EX_IntConst` `0x1D`），以及延时节点 `FLatentActionInfo` 结构体中的 `Linkage` 整数字段，同样直接硬编码了目标指令在 `ExecuteUbergraph_*` 内的 VM 内存偏移。
 - **工程影响**：后续蓝图字节码回写器在将 `EX_StringConst`（`0x1F`）重编码为 `EX_UnicodeStringConst`（`0x20`）时，必须以整个蓝图包为单位构建 `ExecuteUbergraph_*` 的指令边界偏移映射表，同步修正函数内部跳转、兄弟桩函数调用入口 `EntryPoint` 以及 `FLatentActionInfo.Linkage`。
 
-## 4. 待解问题与下一步验证项
+## 4. 早期验证项的结果
 
-1. **PoC 验证项 1（`Game.locres` 自动挂载）**：在 `_P.pak` 中放置 `Skog/Content/Localization/Game/Game.locmeta` 与 `Skog/Content/Localization/Game/en/Game.locres` 后，实机确认 `StartHud` 主菜单按钮与首张地图 NPC 对话是否直接显示中文；同时对比并入 `Engine.locres` 的备选路径。
-2. **PoC 验证项 2（4 套字体度量适配）**：按原版 4 套字体的视觉气质（科技像素风 `01_biologic`、手写笔记风 `ArchitectsDaughter`、奇幻衬线风 `EagleLake`、装饰衬线风 `Milonga`）选取合规开源中文字体合并 `.ufont`，在 1080p 与 4K 分辨率下实机检查行距、基线偏移及按钮/日志槽位是否发生裁剪。
-3. **PoC 验证项 3（图像文字贴图排查）**：编写离线贴图预览脚本（仅输出至本地忽略目录 `work/`），逐张人工核查 52 个路牌、书页、地图及标题 `Texture2D` 候选包，冻结最终 `included` 图像文字清单。
+v1.0.0 已发布并完整通关（记录于 2026-12-29），早期列出的三个验证项结果如下：
+
+1. **`Game.locres` 自动挂载**：`_P.pak` 中的 `Skog/Content/Localization/Game/en/Game.locres` 可以正常加载，游戏内文本显示为中文。
+2. **4 套字体**：已换成开源中文字体，并按原版行高比对齐，见 [locales/zh-CN/fonts.json](locales/zh-CN/fonts.json)。
+3. **图像文字贴图**：58 张候选贴图已逐张巡检，3 张已重绘，见[验收记录](docs/ACCEPTANCE.md)。
